@@ -1,5 +1,10 @@
 {
   "functions": {
+    "api/page.js": {
+      "memory": 128,
+      "maxDuration": 10,
+      "includeFiles": "public/**"
+    },
     "api/client.js": {
       "memory": 256,
       "maxDuration": 15
@@ -18,6 +23,12 @@
     }
   },
   "rewrites": [
+    { "source": "/", "destination": "/api/page?file=index.html" },
+    { "source": "/index.html", "destination": "/api/page?file=index.html" },
+    { "source": "/login.html", "destination": "/api/page?file=login.html" },
+    { "source": "/dashboard.html", "destination": "/api/page?file=dashboard.html" },
+    { "source": "/css/(.*)", "destination": "/api/page?file=css/$1" },
+    { "source": "/js/(.*)", "destination": "/api/page?file=js/$1" },
     { "source": "/api/1.0", "destination": "/api/client" },
     { "source": "/api/1.0/", "destination": "/api/client" },
     { "source": "/api/1.1", "destination": "/api/client" },
