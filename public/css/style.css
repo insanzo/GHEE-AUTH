@@ -541,3 +541,45 @@ tr:last-child td { border-bottom: none; }
   gap: 0.6rem;
   margin-top: 1rem;
 }
+
+/* Sidebar Group Labels, Quick Actions & Floating Toast */
+.ka-nav-group {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+  padding: 0.7rem 0.8rem 0.25rem;
+}
+.ka-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+.ka-qa-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 0.52rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.ka-qa-btn:hover {
+  border-color: var(--blue-light);
+  background: rgba(37, 99, 235, 0.1);
+}
+#dash-alert {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 120;
+  margin: 0;
+  min-width: 240px;
+  max-width: 380px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+}

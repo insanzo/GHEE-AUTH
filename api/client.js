@@ -16,6 +16,9 @@ function isSafeWebhookUrl(rawUrl) {
       h.startsWith('10.') ||
       h.startsWith('192.168.') ||
       h.startsWith('169.254.') ||
+      h.startsWith('fc') ||
+      h.startsWith('fd') ||
+      h.startsWith('fe80') ||
       /^172\.(1[6-9]|2\d|3[01])\./.test(h)
     ) {
       return false;
@@ -451,6 +454,7 @@ export default async function handler(req, res) {
       }
       const r = await fetch(targetUrl, {
         headers: wh.useragent ? { 'User-Agent': wh.useragent } : {},
+        signal: AbortSignal.timeout(5000),
       });
       const text = await r.text();
       return sendJson(res, 200, { success: true, response: text });

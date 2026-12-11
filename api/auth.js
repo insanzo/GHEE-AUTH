@@ -131,6 +131,9 @@ export default async function handler(req, res) {
         headers: { Authorization: `Bearer ${tokData.access_token}` },
       });
       const profile = await userRes.json();
+      if (!profile.email || profile.verified_email === false) {
+        throw new Error('Verified Google email is required.');
+      }
       const acc = await upsertOAuthAccount(db, {
         provider: 'google',
         email: profile.email,
@@ -186,9 +189,11 @@ export default async function handler(req, res) {
         headers: { Authorization: `Bearer ${tokData.access_token}` },
       });
       const profile = await userRes.json();
+      if (!profile.id) throw new Error('Discord profile fetch failed.');
+      const verifiedEmail = profile.email && profile.verified === true ? profile.email : `${profile.id}@discord.local`;
       const acc = await upsertOAuthAccount(db, {
         provider: 'discord',
-        email: profile.email || `${profile.id}@discord.local`,
+        email: verifiedEmail,
         usernameHint: profile.username,
       });
       const token = signToken({ u: acc.username, r: acc.role || 'owner' });

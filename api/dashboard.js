@@ -117,6 +117,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PATCH' && sub === 'settings') {
+    if (isMgr) return sendJson(res, 403, { success: false, message: 'Forbidden for reseller accounts.' });
     const allowed = ['name', 'ver', 'hash', 'hwidcheck', 'paused', 'minusername', 'reseller_store'];
     for (const k of allowed) {
       if (k in body) app[k] = body[k];
@@ -130,6 +131,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'DELETE' && sub === '') {
+    if (isMgr) return sendJson(res, 403, { success: false, message: 'Forbidden for reseller accounts.' });
     db.apps = db.apps.filter((a) => a.id !== app.id);
     db.licenses = db.licenses.filter((l) => l.app_id !== app.id);
     db.users = db.users.filter((u) => u.app_id !== app.id);
@@ -252,6 +254,14 @@ export default async function handler(req, res) {
   }
 
   // ── SUBSCRIPTIONS, VARS, FILES, WEBHOOKS, BLACKLISTS, SESSIONS ────────────
+  // Owner-only guard for all app infrastructure routes below
+  if (
+    isMgr &&
+    /^(subscriptions|vars|files|webhooks|blacklists|sessions|tokens|chats)/.test(sub)
+  ) {
+    return sendJson(res, 403, { success: false, message: 'Forbidden for reseller accounts.' });
+  }
+
   if (req.method === 'POST' && sub === 'subscriptions') {
     const name = String(body.name || '').trim();
     const level = Number(body.level || 1);

@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 
-const SESSION_SECRET = process.env.SESSION_SECRET || 'ghee_auth_dev_session_secret_change_in_prod';
+const EPHEMERAL_FALLBACK = crypto.randomBytes(32).toString('hex');
+if (!process.env.SESSION_SECRET && process.env.VERCEL) {
+  console.warn('[GHEE AUTH] WARNING: SESSION_SECRET env var is not set; using ephemeral per-instance secret.');
+}
+const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.VERCEL ? EPHEMERAL_FALLBACK : 'ghee_auth_local_dev_secret');
 const ENC_KEY_RAW = process.env.SECRET_ENCRYPTION_KEY || SESSION_SECRET;
 const ENC_KEY = crypto.createHash('sha256').update(ENC_KEY_RAW).digest();
 
