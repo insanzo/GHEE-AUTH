@@ -190,7 +190,7 @@ export default async function handler(req, res) {
     return sendJson(res, 200, { success: true, message: type === 'banuser' ? 'User banned.' : 'User unbanned.' });
   }
 
-  if (type === 'resetuser' || type === 'resetkey') {
+  if (type === 'resetuser' || type === 'resetkey' || type === 'resethwid') {
     const target = String(params.user || params.key || '').trim();
     const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === target.toLowerCase());
     if (!user) return sendJson(res, 200, { success: false, message: 'User not found.' });
@@ -273,6 +273,28 @@ export default async function handler(req, res) {
     db.vars = db.vars.filter((v) => !(v.app_id === app.id && v.varid === String(params.name || '')));
     await saveDb(db);
     return sendJson(res, 200, { success: true, message: 'Variable deleted.' });
+  }
+
+  if (type === 'setvar') {
+    const username = String(params.user || '').trim();
+    const varname = String(params.var || '').trim();
+    const data = String(params.data || '');
+    const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === username.toLowerCase());
+    if (!user) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    if (!user.uservars) user.uservars = {};
+    user.uservars[varname] = data;
+    await saveDb(db);
+    return sendJson(res, 200, { success: true, message: 'User variable set.' });
+  }
+
+  if (type === 'getvar') {
+    const username = String(params.user || '').trim();
+    const varname = String(params.var || '').trim();
+    const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === username.toLowerCase());
+    if (!user) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    const val = user.uservars?.[varname];
+    if (val === undefined) return sendJson(res, 200, { success: false, message: 'Variable not found.' });
+    return sendJson(res, 200, { success: true, response: val });
   }
 
   if (type === 'fetchallvars') {

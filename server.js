@@ -26,7 +26,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://localhost:${PORT}`);
   const p = url.pathname;
 
-  if (p === '/api/1.2' || p === '/api/1.2/' || p === '/api/client') {
+  if (/^\/api\/(1\.0|1\.1|1\.2|1\.3|client)\/?$/.test(p)) {
     return clientHandler(req, res);
   }
   if (p === '/api/seller' || p === '/api/seller/') {

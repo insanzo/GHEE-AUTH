@@ -1,8 +1,14 @@
 {
   "version": 2,
   "rewrites": [
+    { "source": "/api/1.0", "destination": "/api/client" },
+    { "source": "/api/1.0/", "destination": "/api/client" },
+    { "source": "/api/1.1", "destination": "/api/client" },
+    { "source": "/api/1.1/", "destination": "/api/client" },
     { "source": "/api/1.2", "destination": "/api/client" },
     { "source": "/api/1.2/", "destination": "/api/client" },
+    { "source": "/api/1.3", "destination": "/api/client" },
+    { "source": "/api/1.3/", "destination": "/api/client" },
     { "source": "/api/seller", "destination": "/api/seller" },
     { "source": "/api/seller/", "destination": "/api/seller" },
     { "source": "/api/auth/(.*)", "destination": "/api/auth?route=$1" },
