@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GHEE AUTH — Cloud Authentication &amp; Licensing</title>
+  <link rel="icon" type="image/jpeg" href="images/ghee.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -15,7 +16,7 @@
   <header class="navbar">
     <div class="container nav-inner">
       <a href="#" class="brand">
-        <span class="brand-icon">G</span>
+        <span class="brand-icon"><img src="images/ghee.jpg" alt="GHEE AUTH" /></span>
         <span>GHEE AUTH</span>
       </a>
       <nav class="nav-links">
@@ -31,18 +32,29 @@
 
   <main>
     <section class="hero">
-      <div class="container hero-inner">
-        <span class="kicker">GHEE AUTH v1.2 &amp; SELLER API COMPATIBLE</span>
-        <h1>Secure your software with <span class="ka-gradient">GHEE AUTH</span></h1>
-        <p>
-          Full multi-application licensing, HWID locking, subscriptions, global variables,
-          protected file links, webhooks, blacklists, and 2FA &mdash; ready for Vercel.
-        </p>
-        <div class="hero-cta">
-          <a href="login.html" class="btn btn-primary btn-lg">Open Panel</a>
-          <a href="#api" class="btn btn-secondary btn-lg">View Endpoints</a>
+      <div class="container hero-ghee-grid">
+        <div class="hero-ghee-copy">
+          <span class="kicker">GHEE AUTH v1.2 &amp; SELLER API COMPATIBLE</span>
+          <h1>Secure your software with <span class="ka-gradient">GHEE AUTH</span></h1>
+          <p>
+            Pure, smooth, and reliable cloud licensing. Multi-app management, HWID locking,
+            subscriptions, variables, files, webhooks, blacklists, and 2FA &mdash; ready for Vercel.
+          </p>
+          <div class="hero-cta" style="justify-content:flex-start">
+            <a href="login.html" class="btn btn-primary btn-lg">Open Panel</a>
+            <a href="#api" class="btn btn-secondary btn-lg">View Endpoints</a>
+          </div>
         </div>
-        <div class="stats-strip">
+        <div class="ghee-hero-frame">
+          <img src="images/ghee.jpg" alt="GHEE AUTH Pure Licensing" />
+          <div class="ghee-hero-caption">
+            <span class="ka-app-dot"></span>
+            <span>100% Pure Cloud Auth &middot; v1.2</span>
+          </div>
+        </div>
+      </div>
+      <div class="container">
+        <div class="stats-strip" style="margin-top:2.5rem">
           <div class="stat-box"><strong>API 1.2</strong><span>Client Protocol</span></div>
           <div class="stat-box"><strong>Seller API</strong><span>Full Automation</span></div>
           <div class="stat-box"><strong>TOTP 2FA</strong><span>RFC 6238 Ready</span></div>
