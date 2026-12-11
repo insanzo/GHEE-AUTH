@@ -94,7 +94,7 @@
               <div class="ep-row"><code>type=var / setvar / getvar</code><span>Global &amp; per-user variables</span></div>
               <div class="ep-row"><code>type=file / webhook / log</code><span>Protected files, webhooks &amp; logs</span></div>
             </div>
-            <pre class="ep-code">curl -X POST https://your-domain.vercel.app/api/1.2/ \
+            <pre class="ep-code">curl -X POST https://gheeauth.vercel.app/api/1.2/ \
   -H "Content-Type: application/json" \
   -d '{"type":"init","name":"My App","ownerid":"OWNERID","ver":"1.0"}'</pre>
           </div>
@@ -117,7 +117,7 @@
               <div class="ep-row"><code>type=extend</code><span>Extend subscription days (<code>user</code>, <code>expiry</code>)</span></div>
               <div class="ep-row"><code>type=fetchallkeys / fetchallusers / stats</code><span>Inventory &amp; stats</span></div>
             </div>
-            <pre class="ep-code">curl "https://your-domain.vercel.app/api/seller/?sellerkey=YOUR_SELLER_KEY&amp;type=add&amp;expiry=30&amp;amount=1"</pre>
+            <pre class="ep-code">curl "https://gheeauth.vercel.app/api/seller/?sellerkey=YOUR_SELLER_KEY&amp;type=add&amp;expiry=30&amp;amount=1"</pre>
           </div>
         </div>
       </div>

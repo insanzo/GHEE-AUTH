@@ -1,6 +1,24 @@
 {
-  "version": 2,
+  "functions": {
+    "api/client.js": {
+      "memory": 256,
+      "maxDuration": 15
+    },
+    "api/seller.js": {
+      "memory": 256,
+      "maxDuration": 15
+    },
+    "api/auth.js": {
+      "memory": 256,
+      "maxDuration": 15
+    },
+    "api/dashboard.js": {
+      "memory": 256,
+      "maxDuration": 15
+    }
+  },
   "rewrites": [
+    { "source": "/", "destination": "/index.html" },
     { "source": "/api/1.0", "destination": "/api/client" },
     { "source": "/api/1.0/", "destination": "/api/client" },
     { "source": "/api/1.1", "destination": "/api/client" },
