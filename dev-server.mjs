@@ -39,8 +39,9 @@ const server = http.createServer(async (req, res) => {
     return dashboardHandler(req, res);
   }
 
-  let filePath = path.join(__dirname, p === '/' ? 'index.html' : p);
-  if (!filePath.startsWith(__dirname) || filePath.includes(`${path.sep}api${path.sep}`)) {
+  const publicDir = path.join(__dirname, 'public');
+  let filePath = path.join(publicDir, p === '/' ? 'index.html' : p);
+  if (!filePath.startsWith(publicDir)) {
     res.statusCode = 403;
     return res.end('Forbidden');
   }
