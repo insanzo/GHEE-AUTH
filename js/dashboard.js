@@ -1,0 +1,370 @@
+(function () {
+  'use strict';
+  const token = localStorage.getItem('ghee_token');
+  if (!token) {
+    window.location.replace('login.html');
+    return;
+  }
+
+  let apps = [];
+  let activeAppId = '';
+  let state = null;
+
+  const alertEl = document.getElementById('dash-alert');
+  const appSelect = document.getElementById('app-select');
+  const pageTitle = document.getElementById('page-title');
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function showAlert(msg, ok = true) {
+    alertEl.hidden = false;
+    alertEl.className = 'alert ' + (ok ? 'ok' : 'err');
+    alertEl.textContent = msg;
+    setTimeout(() => { alertEl.hidden = true; }, 3500);
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      ...opts,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + token,
+        ...(opts.headers || {}),
+      },
+    });
+    if (res.status === 401) {
+      localStorage.removeItem('ghee_token');
+      window.location.replace('login.html');
+      throw new Error('Session expired');
+    }
+    const data = await res.json();
+    if (!res.ok || data.success === false) {
+      throw new Error(data.message || 'Request failed');
+    }
+    return data;
+  }
+
+  document.getElementById('side-nav').addEventListener('click', (e) => {
+    const btn = e.target.closest('.side-btn');
+    if (!btn) return;
+    document.querySelectorAll('.side-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.dash-section').forEach((s) => s.classList.toggle('active', s.id === 'sec-' + btn.dataset.sec));
+    pageTitle.textContent = btn.textContent;
+  });
+
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    localStorage.removeItem('ghee_token');
+    localStorage.removeItem('ghee_user');
+    window.location.replace('login.html');
+  });
+
+  async function loadApps() {
+    const d = await api('/api/dashboard/apps');
+    apps = d.apps || [];
+    appSelect.innerHTML = apps.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+    if (!activeAppId || !apps.some((a) => a.id === activeAppId)) {
+      activeAppId = apps[0]?.id || '';
+    }
+    appSelect.value = activeAppId;
+    if (activeAppId) await loadOverview();
+  }
+
+  async function loadOverview() {
+    if (!activeAppId) return;
+    state = await api(`/api/dashboard/apps/${encodeURIComponent(activeAppId)}/overview`);
+    const { app, stats } = state;
+
+    document.getElementById('st-users').textContent = stats.users;
+    document.getElementById('st-keys').textContent = stats.licenses;
+    document.getElementById('st-unused').textContent = stats.unusedLicenses;
+    document.getElementById('st-online').textContent = stats.onlineSessions;
+
+    document.getElementById('cred-name').value = app.name;
+    document.getElementById('cred-ownerid').value = app.ownerid;
+    document.getElementById('cred-secret').value = app.secret;
+    document.getElementById('cred-sellerkey').value = app.sellerkey;
+
+    document.getElementById('set-name').value = app.name;
+    document.getElementById('set-ver').value = app.ver || '1.0';
+    document.getElementById('set-hash').value = app.hash || '';
+    document.getElementById('set-hwid').value = String(Boolean(app.hwidcheck));
+    document.getElementById('set-paused').value = String(Boolean(app.paused));
+
+    renderTables();
+  }
+
+  function fmtExp(subs) {
+    if (!subs || !subs.length) return 'None';
+    const e = Number(subs[0].expiry);
+    if (e === 0) return 'Lifetime';
+    return new Date(e * 1000).toLocaleDateString();
+  }
+
+  function renderTables() {
+    document.getElementById('tbl-licenses').innerHTML = (state.licenses || []).map((l) => `
+      <tr>
+        <td class="mono">${esc(l.key)}</td>
+        <td>${l.days < 0 ? 'Lifetime' : l.days + 'd'}</td>
+        <td>${esc(l.level)}</td>
+        <td><span class="pill ${l.banned ? 'pill-err' : l.used ? 'pill-warn' : 'pill-ok'}">${l.banned ? 'Banned' : l.used ? 'Used' : 'Unused'}</span></td>
+        <td>${esc(l.used_by || '—')}</td>
+        <td>${esc(l.note || '—')}</td>
+        <td class="actions-row">
+          <button class="btn btn-secondary btn-sm" onclick="licAction('${esc(l.key)}','${l.banned ? 'unban' : 'ban'}')">${l.banned ? 'Unban' : 'Ban'}</button>
+          <button class="btn btn-danger btn-sm" onclick="licAction('${esc(l.key)}','delete')">Del</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="7">No licenses yet.</td></tr>';
+
+    document.getElementById('tbl-users').innerHTML = (state.users || []).map((u) => `
+      <tr>
+        <td>${esc(u.username)}</td>
+        <td class="mono">${esc(u.hwid || '—')}</td>
+        <td class="mono">${esc(u.ip || '—')}</td>
+        <td>${esc(fmtExp(u.subscriptions))}</td>
+        <td><span class="pill ${u.banned ? 'pill-err' : 'pill-ok'}">${u.banned ? 'Banned' : 'Active'}</span></td>
+        <td class="actions-row">
+          <button class="btn btn-secondary btn-sm" onclick="userAction('${esc(u.username)}','reset_hwid')">Reset HWID</button>
+          <button class="btn btn-secondary btn-sm" onclick="userAction('${esc(u.username)}','extend')">+7d</button>
+          <button class="btn btn-secondary btn-sm" onclick="userAction('${esc(u.username)}','${u.banned ? 'unban' : 'ban'}')">${u.banned ? 'Unban' : 'Ban'}</button>
+          <button class="btn btn-danger btn-sm" onclick="userAction('${esc(u.username)}','delete')">Del</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">No users yet.</td></tr>';
+
+    document.getElementById('tbl-subs').innerHTML = (state.subscriptions || []).map((s) => `
+      <tr><td>${esc(s.name)}</td><td>${esc(s.level)}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('subscriptions','${esc(s.id)}')">Del</button></td></tr>
+    `).join('');
+
+    document.getElementById('tbl-vars').innerHTML = (state.vars || []).map((v) => `
+      <tr><td class="mono">${esc(v.varid)}</td><td>${esc(v.msg)}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('vars','${esc(v.id)}')">Del</button></td></tr>
+    `).join('');
+
+    document.getElementById('tbl-files').innerHTML = (state.files || []).map((f) => `
+      <tr><td class="mono">${esc(f.id)}</td><td class="mono">${esc(f.url)}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('files','${esc(f.id)}')">Del</button></td></tr>
+    `).join('');
+
+    document.getElementById('tbl-webhooks').innerHTML = (state.webhooks || []).map((w) => `
+      <tr><td class="mono">${esc(w.webid)}</td><td class="mono">${esc(w.baselink)}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('webhooks','${esc(w.id)}')">Del</button></td></tr>
+    `).join('');
+
+    document.getElementById('tbl-blacks').innerHTML = (state.blacklists || []).map((b) => `
+      <tr><td class="mono">${esc(b.hwid || '—')}</td><td class="mono">${esc(b.ip || '—')}</td><td>${esc(b.reason)}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('blacklists','${esc(b.id)}')">Del</button></td></tr>
+    `).join('');
+
+    document.getElementById('tbl-sessions').innerHTML = (state.sessions || []).map((s) => `
+      <tr><td class="mono">${esc(s.id)}</td><td>${esc(s.user || '—')}</td><td>${s.validated ? 'Yes' : 'No'}</td><td>${new Date(s.expiry * 1000).toLocaleTimeString()}</td></tr>
+    `).join('') || '<tr><td colspan="4">No active sessions.</td></tr>';
+
+    document.getElementById('tbl-logs').innerHTML = (state.logs || []).map((l) => `
+      <tr><td>${new Date(l.logdate * 1000).toLocaleString()}</td><td>${esc(l.credential || '—')}</td><td>${esc(l.pcuser)}</td><td>${esc(l.logdata)}</td></tr>
+    `).join('') || '<tr><td colspan="4">No logs recorded.</td></tr>';
+  }
+
+  window.licAction = async (key, action) => {
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/licenses/action`, { method: 'POST', body: JSON.stringify({ key, action }) });
+      showAlert('License updated.');
+      await loadOverview();
+    } catch (e) { showAlert(e.message, false); }
+  };
+
+  window.userAction = async (username, action) => {
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/users/action`, { method: 'POST', body: JSON.stringify({ username, action, days: 7 }) });
+      showAlert('User updated.');
+      await loadOverview();
+    } catch (e) { showAlert(e.message, false); }
+  };
+
+  window.delItem = async (col, id) => {
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/${col}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      showAlert('Deleted.');
+      await loadOverview();
+    } catch (e) { showAlert(e.message, false); }
+  };
+
+  appSelect.addEventListener('change', () => { activeAppId = appSelect.value; loadOverview(); });
+  document.getElementById('refresh-btn').addEventListener('click', loadOverview);
+
+  document.getElementById('new-app-btn').addEventListener('click', async () => {
+    const name = prompt('Enter new application name:');
+    if (!name) return;
+    try {
+      const d = await api('/api/dashboard/apps', { method: 'POST', body: JSON.stringify({ name }) });
+      activeAppId = d.app.id;
+      await loadApps();
+      showAlert('Application created.');
+    } catch (e) { showAlert(e.message, false); }
+  });
+
+  document.getElementById('form-gen-license').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/licenses`, {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: Number(document.getElementById('lic-amount').value),
+          days: Number(document.getElementById('lic-days').value),
+          level: Number(document.getElementById('lic-level').value),
+          mask: document.getElementById('lic-mask').value,
+          note: document.getElementById('lic-note').value,
+        }),
+      });
+      showAlert('License(s) generated.');
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('btn-del-unused').addEventListener('click', () => window.licAction('', 'delunused'));
+  document.getElementById('btn-del-all-lic').addEventListener('click', () => window.licAction('', 'delall'));
+
+  document.getElementById('form-add-user').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/users`, {
+        method: 'POST',
+        body: JSON.stringify({
+          username: document.getElementById('usr-name').value,
+          password: document.getElementById('usr-pass').value,
+          days: Number(document.getElementById('usr-days').value),
+          subscription: document.getElementById('usr-sub').value,
+        }),
+      });
+      e.target.reset();
+      showAlert('User created.');
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-add-sub').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/subscriptions`, {
+        method: 'POST',
+        body: JSON.stringify({ name: document.getElementById('sub-name').value, level: Number(document.getElementById('sub-level').value) }),
+      });
+      e.target.reset();
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-add-var').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/vars`, {
+        method: 'POST',
+        body: JSON.stringify({ varid: document.getElementById('var-id').value, msg: document.getElementById('var-msg').value }),
+      });
+      e.target.reset();
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-add-file').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/files`, {
+        method: 'POST',
+        body: JSON.stringify({ id: document.getElementById('file-id').value, url: document.getElementById('file-url').value }),
+      });
+      e.target.reset();
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-add-wh').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/webhooks`, {
+        method: 'POST',
+        body: JSON.stringify({ webid: document.getElementById('wh-id').value, baselink: document.getElementById('wh-url').value }),
+      });
+      e.target.reset();
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-add-bl').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/blacklists`, {
+        method: 'POST',
+        body: JSON.stringify({ hwid: document.getElementById('bl-hwid').value, ip: document.getElementById('bl-ip').value, reason: document.getElementById('bl-reason').value }),
+      });
+      e.target.reset();
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('btn-kill-sessions').addEventListener('click', async () => {
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/sessions/killall`, { method: 'POST' });
+      showAlert('All sessions terminated.');
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-settings').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/settings`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: document.getElementById('set-name').value,
+          ver: document.getElementById('set-ver').value,
+          hash: document.getElementById('set-hash').value,
+          hwidcheck: document.getElementById('set-hwid').value === 'true',
+          paused: document.getElementById('set-paused').value === 'true',
+        }),
+      });
+      showAlert('Settings saved.');
+      await loadApps();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('btn-rotate-seller').addEventListener('click', async () => {
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/settings`, { method: 'PATCH', body: JSON.stringify({ rotateSellerKey: true }) });
+      showAlert('Seller key rotated.');
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  async function refresh2FAStatus() {
+    try {
+      const me = await api('/api/auth/me');
+      document.getElementById('twofa-status').textContent = me.user.totp_enabled ? 'Status: 2FA Enabled' : 'Status: 2FA Disabled';
+    } catch {}
+  }
+
+  document.getElementById('btn-2fa-setup').addEventListener('click', async () => {
+    try {
+      const d = await api('/api/auth/2fa/setup', { method: 'POST' });
+      document.getElementById('twofa-secret').value = d.secret;
+      document.getElementById('twofa-box').hidden = false;
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('btn-2fa-enable').addEventListener('click', async () => {
+    try {
+      await api('/api/auth/2fa/enable', { method: 'POST', body: JSON.stringify({ code: document.getElementById('twofa-code').value }) });
+      document.getElementById('twofa-box').hidden = true;
+      showAlert('2FA enabled.');
+      await refresh2FAStatus();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('btn-2fa-disable').addEventListener('click', async () => {
+    try {
+      await api('/api/auth/2fa/disable', { method: 'POST' });
+      showAlert('2FA disabled.');
+      await refresh2FAStatus();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  loadApps().then(refresh2FAStatus).catch((e) => showAlert(e.message, false));
+})();

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GHEE AUTH — Cloud Authentication &amp; Licensing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon">G</span>
+        <span>GHEE AUTH</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#api">API 1.2</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-secondary btn-sm">Sign In</a>
+        <a href="dashboard.html" class="btn btn-primary btn-sm">Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <span class="kicker">GHEE AUTH v1.2 &amp; SELLER API COMPATIBLE</span>
+        <h1>Secure your software with <span class="ka-gradient">GHEE AUTH</span></h1>
+        <p>
+          Full multi-application licensing, HWID locking, subscriptions, global variables,
+          protected file links, webhooks, blacklists, and 2FA &mdash; ready for Vercel.
+        </p>
+        <div class="hero-cta">
+          <a href="login.html" class="btn btn-primary btn-lg">Open Panel</a>
+          <a href="#api" class="btn btn-secondary btn-lg">View Endpoints</a>
+        </div>
+        <div class="stats-strip">
+          <div class="stat-box"><strong>API 1.2</strong><span>Client Protocol</span></div>
+          <div class="stat-box"><strong>Seller API</strong><span>Full Automation</span></div>
+          <div class="stat-box"><strong>TOTP 2FA</strong><span>RFC 6238 Ready</span></div>
+          <div class="stat-box"><strong>Vercel</strong><span>Zero-Config Deploy</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Complete GHEE AUTH Feature Set</h2>
+          <p>Built on serverless Node.js &amp; Supabase for instant cloud licensing.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card"><h3>Multi-App Management</h3><p>Create isolated apps with unique Owner IDs, App Secrets, Seller Keys, version checks, and pause toggles.</p></div>
+          <div class="card"><h3>Licenses &amp; Subscriptions</h3><p>Generate masked keys in bulk, assign subscription levels, ban/unban, and extend expiry timestamps.</p></div>
+          <div class="card"><h3>HWID &amp; Blacklists</h3><p>Automatic hardware ID binding, one-click HWID resets, and IP/HWID blacklist enforcement.</p></div>
+          <div class="card"><h3>Vars, Files &amp; Webhooks</h3><p>Serve authenticated global/user variables, protected file URLs, and server-side webhook proxies.</p></div>
+          <div class="card"><h3>Logs &amp; Live Sessions</h3><p>Inspect active client sessions, kill all sessions instantly, and review telemetry logs.</p></div>
+          <div class="card"><h3>Seller &amp; Client APIs</h3><p>Drop-in compatible `/api/1.2` and `/api/seller` endpoints for existing loaders and bots.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="api">
+      <div class="container">
+        <div class="section-head">
+          <h2>API Reference &amp; Endpoints</h2>
+          <p>Drop-in compatible with GHEE AUTH v1.2 clients and Seller API automation.</p>
+        </div>
+
+        <div class="ep-grid">
+          <div class="ep-card">
+            <div class="ep-head">
+              <div>
+                <span class="method-badge method-post">POST</span>
+                <code class="ep-path">/api/1.2</code>
+              </div>
+              <span class="ep-tag">Client API</span>
+            </div>
+            <p class="ep-desc">Session initialization, license validation, HWID binding, variables, files, and telemetry.</p>
+            <div class="ep-list">
+              <div class="ep-row"><code>type=init</code><span>Initialize session (<code>name</code>, <code>ownerid</code>, <code>ver</code>)</span></div>
+              <div class="ep-row"><code>type=login</code><span>Authenticate user (<code>username</code>, <code>pass</code>, <code>hwid</code>)</span></div>
+              <div class="ep-row"><code>type=register</code><span>Register with key (<code>username</code>, <code>pass</code>, <code>key</code>, <code>hwid</code>)</span></div>
+              <div class="ep-row"><code>type=license</code><span>One-step key auth (<code>key</code>, <code>hwid</code>)</span></div>
+              <div class="ep-row"><code>type=check</code><span>Verify active <code>sessionid</code></span></div>
+              <div class="ep-row"><code>type=var / setvar / getvar</code><span>Global &amp; per-user variables</span></div>
+              <div class="ep-row"><code>type=file / webhook / log</code><span>Protected files, webhooks &amp; logs</span></div>
+            </div>
+            <pre class="ep-code">curl -X POST https://your-domain.vercel.app/api/1.2 \
+  -H "Content-Type: application/json" \
+  -d '{"type":"init","name":"My App","ownerid":"OWNERID","ver":"1.0"}'</pre>
+          </div>
+
+          <div class="ep-card">
+            <div class="ep-head">
+              <div>
+                <span class="method-badge method-get">GET / POST</span>
+                <code class="ep-path">/api/seller</code>
+              </div>
+              <span class="ep-tag">Seller API</span>
+            </div>
+            <p class="ep-desc">Programmatic key generation, user management, HWID resets, and blacklists using <code>sellerkey</code>.</p>
+            <div class="ep-list">
+              <div class="ep-row"><code>type=add</code><span>Generate keys (<code>expiry</code>, <code>mask</code>, <code>level</code>, <code>amount</code>)</span></div>
+              <div class="ep-row"><code>type=del / ban / unban</code><span>Revoke or toggle license status (<code>key</code>)</span></div>
+              <div class="ep-row"><code>type=adduser / deluser</code><span>Create or delete user (<code>user</code>, <code>pass</code>, <code>expiry</code>)</span></div>
+              <div class="ep-row"><code>type=resetuser</code><span>Reset user HWID lock (<code>user</code>)</span></div>
+              <div class="ep-row"><code>type=banuser / unbanuser</code><span>Ban or unban user account (<code>user</code>)</span></div>
+              <div class="ep-row"><code>type=extend</code><span>Extend subscription days (<code>user</code>, <code>expiry</code>)</span></div>
+              <div class="ep-row"><code>type=fetchallkeys / fetchallusers / stats</code><span>Inventory &amp; stats</span></div>
+            </div>
+            <pre class="ep-code">curl "https://your-domain.vercel.app/api/seller?sellerkey=YOUR_SELLER_KEY&amp;type=add&amp;expiry=30&amp;amount=1"</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>GHEE AUTH</span>
+      <span>Serverless Authentication &amp; Licensing</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/1.2", "destination": "/api/client" },
+    { "source": "/api/1.2/", "destination": "/api/client" },
+    { "source": "/api/seller", "destination": "/api/seller" },
+    { "source": "/api/seller/", "destination": "/api/seller" },
+    { "source": "/api/auth/(.*)", "destination": "/api/auth?route=$1" },
+    { "source": "/api/dashboard/(.*)", "destination": "/api/dashboard?route=$1" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET,POST,PUT,PATCH,DELETE,OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type,Authorization,x-api-key" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    }
+  ]
+}
