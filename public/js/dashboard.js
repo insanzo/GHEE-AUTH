@@ -292,15 +292,49 @@
   appSelect.addEventListener('change', () => { activeAppId = appSelect.value; loadOverview(); });
   document.getElementById('refresh-btn').addEventListener('click', loadOverview);
 
-  document.getElementById('new-app-btn').addEventListener('click', async () => {
-    const name = prompt('Enter new application name:');
+  let pendingConfirmFn = null;
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = false;
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
+  }
+  document.querySelectorAll('[data-close]').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  });
+  document.querySelectorAll('.ka-modal-overlay').forEach((ov) => {
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov) ov.hidden = true;
+    });
+  });
+  document.getElementById('confirm-ok-btn')?.addEventListener('click', async () => {
+    const fn = pendingConfirmFn;
+    pendingConfirmFn = null;
+    closeModal('modal-confirm');
+    if (typeof fn === 'function') await fn();
+  });
+
+  document.getElementById('new-app-btn').addEventListener('click', () => {
+    const inp = document.getElementById('new-app-name');
+    if (inp) inp.value = '';
+    openModal('modal-new-app');
+    setTimeout(() => inp?.focus(), 50);
+  });
+
+  document.getElementById('form-new-app')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('new-app-name')?.value.trim();
     if (!name) return;
     try {
       const d = await api('/api/dashboard/apps', { method: 'POST', body: JSON.stringify({ name }) });
       activeAppId = d.app.id;
+      closeModal('modal-new-app');
       await loadApps();
       showAlert('Application created.');
-    } catch (e) { showAlert(e.message, false); }
+    } catch (err) { showAlert(err.message, false); }
   });
 
   document.getElementById('form-gen-license').addEventListener('submit', async (e) => {
@@ -420,14 +454,18 @@
     } catch (err) { showAlert(err.message, false); }
   });
 
-  document.getElementById('btn-delete-app')?.addEventListener('click', async () => {
-    if (!confirm('Delete this application and all its keys/users?')) return;
-    try {
-      await api(`/api/dashboard/apps/${activeAppId}`, { method: 'DELETE' });
-      activeAppId = '';
-      showAlert('Application deleted.');
-      await loadApps();
-    } catch (err) { showAlert(err.message, false); }
+  document.getElementById('btn-delete-app')?.addEventListener('click', () => {
+    document.getElementById('confirm-title').textContent = 'Delete Application';
+    document.getElementById('confirm-msg').textContent = 'Delete this application and all its keys, users, and settings? This cannot be undone.';
+    pendingConfirmFn = async () => {
+      try {
+        await api(`/api/dashboard/apps/${activeAppId}`, { method: 'DELETE' });
+        activeAppId = '';
+        showAlert('Application deleted.');
+        await loadApps();
+      } catch (err) { showAlert(err.message, false); }
+    };
+    openModal('modal-confirm');
   });
 
   document.getElementById('form-add-user').addEventListener('submit', async (e) => {

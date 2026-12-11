@@ -409,6 +409,40 @@
     </section>
   </main>
 
+  <!-- Custom Modals (no native prompt/confirm) -->
+  <div class="ka-modal-overlay" id="modal-new-app" hidden>
+    <div class="ka-modal">
+      <div class="ka-modal-head">
+        <h3>Create Application</h3>
+        <button type="button" class="ka-modal-close" data-close="modal-new-app">&times;</button>
+      </div>
+      <form id="form-new-app">
+        <div class="field">
+          <label for="new-app-name">Application Name</label>
+          <input id="new-app-name" type="text" required placeholder="e.g. My Cheat Loader" autocomplete="off" />
+        </div>
+        <div class="ka-modal-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-close="modal-new-app">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Create Application</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="ka-modal-overlay" id="modal-confirm" hidden>
+    <div class="ka-modal">
+      <div class="ka-modal-head">
+        <h3 id="confirm-title">Confirm Action</h3>
+        <button type="button" class="ka-modal-close" data-close="modal-confirm">&times;</button>
+      </div>
+      <p id="confirm-msg" style="color:var(--text-2);font-size:0.88rem;margin-bottom:1.25rem"></p>
+      <div class="ka-modal-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-close="modal-confirm">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirm-ok-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/dashboard.js"></script>
 </body>
 </html>

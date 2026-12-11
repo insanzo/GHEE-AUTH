@@ -498,3 +498,46 @@ tr:last-child td { border-bottom: none; }
   .ka-kpi-grid, .ka-cred-grid { grid-template-columns: 1fr; }
   .ka-user-pill { display: none; }
 }
+
+/* Custom Modals */
+.ka-modal-overlay[hidden] { display: none; }
+.ka-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(5, 6, 10, 0.78);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.ka-modal {
+  width: min(420px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.4rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.ka-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.ka-modal-head h3 { font-size: 1.05rem; font-weight: 700; }
+.ka-modal-close {
+  background: transparent;
+  border: none;
+  color: var(--text-3);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ka-modal-close:hover { color: var(--text); }
+.ka-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
