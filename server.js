@@ -22,8 +22,19 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url || '/', `http://localhost:${PORT}`);
+function resolvePublicFile(relPath) {
+  const candidates = [
+    path.resolve(__dirname, 'public', relPath),
+    path.resolve(process.cwd(), 'public', relPath),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c) && !fs.statSync(c).isDirectory()) return c;
+  }
+  return null;
+}
+
+export async function appHandler(req, res) {
+  const url = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
   const p = url.pathname;
 
   if (/^\/api\/(1\.0|1\.1|1\.2|1\.3|client)\/?$/.test(p)) {
@@ -39,25 +50,32 @@ const server = http.createServer(async (req, res) => {
     return dashboardHandler(req, res);
   }
 
-  const publicDir = path.join(__dirname, 'public');
-  let filePath = path.join(publicDir, p === '/' ? 'index.html' : p);
-  if (!filePath.startsWith(publicDir)) {
+  let rel = (p === '/' ? 'index.html' : p).replace(/^\/+/, '');
+  if (rel.includes('..') || rel.includes('\0')) {
     res.statusCode = 403;
     return res.end('Forbidden');
   }
-  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(filePath, 'index.html');
-  }
-  if (!fs.existsSync(filePath)) {
+
+  const filePath = resolvePublicFile(rel);
+  if (!filePath) {
     res.statusCode = 404;
     return res.end('Not Found');
   }
 
   const ext = path.extname(filePath).toLowerCase();
   res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
-  fs.createReadStream(filePath).pipe(res);
-});
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.statusCode = 200;
+  res.end(fs.readFileSync(filePath));
+}
 
-server.listen(PORT, () => {
-  console.log(`GHEE AUTH running at http://localhost:${PORT}`);
-});
+const server = http.createServer(appHandler);
+
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    console.log(`GHEE AUTH running at http://localhost:${PORT}`);
+  });
+}
+
+export default appHandler;
