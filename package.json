@@ -4,7 +4,7 @@
   "type": "module",
   "description": "GHEE AUTH — Cloud licensing & authentication platform for Vercel",
   "scripts": {
-    "dev": "node server.js"
+    "dev": "node dev-server.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

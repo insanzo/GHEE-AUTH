@@ -18,7 +18,6 @@
     }
   },
   "rewrites": [
-    { "source": "/", "destination": "/index.html" },
     { "source": "/api/1.0", "destination": "/api/client" },
     { "source": "/api/1.0/", "destination": "/api/client" },
     { "source": "/api/1.1", "destination": "/api/client" },
