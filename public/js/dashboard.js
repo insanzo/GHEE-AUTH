@@ -9,10 +9,13 @@
   let apps = [];
   let activeAppId = '';
   let state = null;
+  let secretsRevealed = false;
 
   const alertEl = document.getElementById('dash-alert');
   const appSelect = document.getElementById('app-select');
   const pageTitle = document.getElementById('page-title');
+  const aside = document.getElementById('ka-aside');
+  const backdrop = document.getElementById('ka-backdrop');
 
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +25,7 @@
     alertEl.hidden = false;
     alertEl.className = 'alert ' + (ok ? 'ok' : 'err');
     alertEl.textContent = msg;
-    setTimeout(() => { alertEl.hidden = true; }, 3500);
+    setTimeout(() => { alertEl.hidden = true; }, 3200);
   }
 
   async function api(path, opts = {}) {
@@ -46,18 +49,62 @@
     return data;
   }
 
-  document.getElementById('side-nav').addEventListener('click', (e) => {
-    const btn = e.target.closest('.side-btn');
-    if (!btn) return;
-    document.querySelectorAll('.side-btn').forEach((b) => b.classList.toggle('active', b === btn));
-    document.querySelectorAll('.dash-section').forEach((s) => s.classList.toggle('active', s.id === 'sec-' + btn.dataset.sec));
-    pageTitle.textContent = btn.textContent;
+  // Mobile sidebar toggle
+  function closeSidebar() {
+    aside?.classList.remove('open');
+    backdrop?.classList.remove('open');
+  }
+  document.getElementById('ka-burger')?.addEventListener('click', () => {
+    aside?.classList.toggle('open');
+    backdrop?.classList.toggle('open');
+  });
+  backdrop?.addEventListener('click', closeSidebar);
+
+  // Aside App / Account tabs
+  document.querySelectorAll('.ka-atab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const t = tab.dataset.atab;
+      document.querySelectorAll('.ka-atab').forEach((x) => x.classList.toggle('active', x === tab));
+      document.getElementById('ka-nav-app')?.classList.toggle('active', t === 'app');
+      document.getElementById('ka-nav-account')?.classList.toggle('active', t === 'account');
+    });
   });
 
-  document.getElementById('logout-btn').addEventListener('click', () => {
+  // Navigation
+  document.querySelectorAll('.ka-nav-item[data-sec]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sec = btn.dataset.sec;
+      document.querySelectorAll('.ka-nav-item[data-sec]').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.dash-section').forEach((s) => s.classList.toggle('active', s.id === 'sec-' + sec));
+      pageTitle.textContent = btn.querySelector('span')?.textContent || sec;
+      closeSidebar();
+    });
+  });
+
+  document.getElementById('logout-btn')?.addEventListener('click', () => {
     localStorage.removeItem('ghee_token');
     localStorage.removeItem('ghee_user');
     window.location.replace('login.html');
+  });
+
+  // Copy & Reveal buttons
+  document.querySelectorAll('.copy-field').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const el = document.getElementById(btn.dataset.target);
+      if (!el) return;
+      navigator.clipboard.writeText(el.value).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      }).catch(() => {});
+    });
+  });
+
+  document.getElementById('toggle-secrets-btn')?.addEventListener('click', (e) => {
+    secretsRevealed = !secretsRevealed;
+    document.getElementById('cred-secret').type = secretsRevealed ? 'text' : 'password';
+    document.getElementById('cred-sellerkey').type = secretsRevealed ? 'text' : 'password';
+    e.target.textContent = secretsRevealed ? 'Hide Secrets' : 'Reveal Secrets';
   });
 
   async function loadApps() {
@@ -86,6 +133,9 @@
     document.getElementById('cred-secret').value = app.secret;
     document.getElementById('cred-sellerkey').value = app.sellerkey;
 
+    document.getElementById('quick-init-code').textContent =
+      `curl -X POST https://gheeauth.vercel.app/api/1.2/ \\\n  -H "Content-Type: application/json" \\\n  -d '{"type":"init","name":"${app.name}","ownerid":"${app.ownerid}","ver":"${app.ver || '1.0'}"}'`;
+
     document.getElementById('set-name').value = app.name;
     document.getElementById('set-ver').value = app.ver || '1.0';
     document.getElementById('set-hash').value = app.hash || '';
@@ -103,7 +153,14 @@
   }
 
   function renderTables() {
-    document.getElementById('tbl-licenses').innerHTML = (state.licenses || []).map((l) => `
+    if (!state) return;
+    const licQ = (document.getElementById('lic-search')?.value || '').toLowerCase();
+    const usrQ = (document.getElementById('usr-search')?.value || '').toLowerCase();
+
+    const filteredLics = (state.licenses || []).filter((l) =>
+      !licQ || l.key.toLowerCase().includes(licQ) || (l.note || '').toLowerCase().includes(licQ) || (l.used_by || '').toLowerCase().includes(licQ)
+    );
+    document.getElementById('tbl-licenses').innerHTML = filteredLics.map((l) => `
       <tr>
         <td class="mono">${esc(l.key)}</td>
         <td>${l.days < 0 ? 'Lifetime' : l.days + 'd'}</td>
@@ -116,9 +173,12 @@
           <button class="btn btn-danger btn-sm" onclick="licAction('${esc(l.key)}','delete')">Del</button>
         </td>
       </tr>
-    `).join('') || '<tr><td colspan="7">No licenses yet.</td></tr>';
+    `).join('') || '<tr><td colspan="7">No licenses found.</td></tr>';
 
-    document.getElementById('tbl-users').innerHTML = (state.users || []).map((u) => `
+    const filteredUsers = (state.users || []).filter((u) =>
+      !usrQ || u.username.toLowerCase().includes(usrQ) || (u.hwid || '').toLowerCase().includes(usrQ) || (u.ip || '').toLowerCase().includes(usrQ)
+    );
+    document.getElementById('tbl-users').innerHTML = filteredUsers.map((u) => `
       <tr>
         <td>${esc(u.username)}</td>
         <td class="mono">${esc(u.hwid || '—')}</td>
@@ -132,7 +192,7 @@
           <button class="btn btn-danger btn-sm" onclick="userAction('${esc(u.username)}','delete')">Del</button>
         </td>
       </tr>
-    `).join('') || '<tr><td colspan="6">No users yet.</td></tr>';
+    `).join('') || '<tr><td colspan="6">No users found.</td></tr>';
 
     document.getElementById('tbl-subs').innerHTML = (state.subscriptions || []).map((s) => `
       <tr><td>${esc(s.name)}</td><td>${esc(s.level)}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('subscriptions','${esc(s.id)}')">Del</button></td></tr>
@@ -162,6 +222,9 @@
       <tr><td>${new Date(l.logdate * 1000).toLocaleString()}</td><td>${esc(l.credential || '—')}</td><td>${esc(l.pcuser)}</td><td>${esc(l.logdata)}</td></tr>
     `).join('') || '<tr><td colspan="4">No logs recorded.</td></tr>';
   }
+
+  document.getElementById('lic-search')?.addEventListener('input', renderTables);
+  document.getElementById('usr-search')?.addEventListener('input', renderTables);
 
   window.licAction = async (key, action) => {
     try {
@@ -334,9 +397,14 @@
     } catch (err) { showAlert(err.message, false); }
   });
 
-  async function refresh2FAStatus() {
+  async function refreshUserAnd2FA() {
     try {
       const me = await api('/api/auth/me');
+      const un = me.user.username || 'admin';
+      document.getElementById('top-username').textContent = un;
+      document.getElementById('side-username').textContent = un;
+      document.getElementById('top-avatar').textContent = un[0].toUpperCase();
+      document.getElementById('side-avatar').textContent = un[0].toUpperCase();
       document.getElementById('twofa-status').textContent = me.user.totp_enabled ? 'Status: 2FA Enabled' : 'Status: 2FA Disabled';
     } catch {}
   }
@@ -354,7 +422,7 @@
       await api('/api/auth/2fa/enable', { method: 'POST', body: JSON.stringify({ code: document.getElementById('twofa-code').value }) });
       document.getElementById('twofa-box').hidden = true;
       showAlert('2FA enabled.');
-      await refresh2FAStatus();
+      await refreshUserAnd2FA();
     } catch (err) { showAlert(err.message, false); }
   });
 
@@ -362,9 +430,9 @@
     try {
       await api('/api/auth/2fa/disable', { method: 'POST' });
       showAlert('2FA disabled.');
-      await refresh2FAStatus();
+      await refreshUserAnd2FA();
     } catch (err) { showAlert(err.message, false); }
   });
 
-  loadApps().then(refresh2FAStatus).catch((e) => showAlert(e.message, false));
+  loadApps().then(refreshUserAnd2FA).catch((e) => showAlert(e.message, false));
 })();

@@ -9,208 +9,344 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
-  <div class="dash-shell">
-    <aside class="sidebar">
-      <a href="index.html" class="brand"><span class="brand-icon">G</span><span>GHEE AUTH</span></a>
+<body class="ka-dash-body">
+  <!-- Fixed Topbar (KeyAuth style) -->
+  <header class="ka-topbar">
+    <div class="ka-topbar-left">
+      <button type="button" class="ka-burger" id="ka-burger" aria-label="Toggle sidebar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h14M3 18h18"/></svg>
+      </button>
+      <a href="index.html" class="brand">
+        <span class="brand-icon">G</span>
+        <span>GHEE AUTH</span>
+      </a>
+    </div>
 
-      <div class="field" style="margin-bottom:0">
-        <label for="app-select">Active Application</label>
-        <select id="app-select"></select>
+    <div class="ka-topbar-right">
+      <div class="ka-app-pill">
+        <span class="ka-app-dot"></span>
+        <select id="app-select" aria-label="Active Application"></select>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" id="new-app-btn">+ New Application</button>
-
-      <nav class="side-nav" id="side-nav">
-        <button class="side-btn active" data-sec="overview">Overview &amp; Credentials</button>
-        <button class="side-btn" data-sec="licenses">Licenses</button>
-        <button class="side-btn" data-sec="users">Users</button>
-        <button class="side-btn" data-sec="subscriptions">Subscriptions</button>
-        <button class="side-btn" data-sec="vars">Variables</button>
-        <button class="side-btn" data-sec="files">Files</button>
-        <button class="side-btn" data-sec="webhooks">Webhooks</button>
-        <button class="side-btn" data-sec="blacklists">Blacklists</button>
-        <button class="side-btn" data-sec="sessions">Sessions</button>
-        <button class="side-btn" data-sec="logs">Logs</button>
-        <button class="side-btn" data-sec="settings">App Settings &amp; 2FA</button>
-      </nav>
-
-      <div style="margin-top:auto">
-        <button type="button" class="btn btn-danger btn-sm btn-block" id="logout-btn">Sign Out</button>
+      <button type="button" class="btn btn-primary btn-sm" id="new-app-btn">+ New App</button>
+      <div class="ka-user-pill">
+        <span class="ka-avatar" id="top-avatar">A</span>
+        <span id="top-username">admin</span>
       </div>
-    </aside>
+    </div>
+  </header>
 
-    <main class="dash-main">
-      <div class="dash-top">
-        <h1 id="page-title">Overview</h1>
-        <button type="button" class="btn btn-secondary btn-sm" id="refresh-btn">Refresh</button>
+  <div class="ka-backdrop" id="ka-backdrop"></div>
+
+  <!-- Fixed Left Sidebar (KeyAuth aside.php style) -->
+  <aside class="ka-aside" id="ka-aside">
+    <div class="ka-profile-box">
+      <div class="ka-avatar lg" id="side-avatar">A</div>
+      <div class="ka-profile-meta">
+        <strong id="side-username">admin</strong>
+        <span class="ka-role-badge">Owner</span>
       </div>
-      <div id="dash-alert" class="alert" hidden></div>
+    </div>
 
-      <!-- OVERVIEW -->
-      <section class="dash-section active" id="sec-overview">
-        <div class="grid-4" style="margin-bottom:1.5rem">
-          <div class="stat-box"><strong id="st-users">0</strong><span>Total Users</span></div>
-          <div class="stat-box"><strong id="st-keys">0</strong><span>Total Licenses</span></div>
-          <div class="stat-box"><strong id="st-unused">0</strong><span>Unused Licenses</span></div>
-          <div class="stat-box"><strong id="st-online">0</strong><span>Online Sessions</span></div>
+    <div class="ka-aside-tabs" role="tablist">
+      <button type="button" class="ka-atab active" data-atab="app">App</button>
+      <button type="button" class="ka-atab" data-atab="account">Account</button>
+    </div>
+
+    <nav class="ka-nav active" id="ka-nav-app">
+      <button class="ka-nav-item active" data-sec="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="ka-nav-item" data-sec="licenses">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span>Licenses</span>
+      </button>
+      <button class="ka-nav-item" data-sec="users">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Users</span>
+      </button>
+      <button class="ka-nav-item" data-sec="subscriptions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <span>Subscriptions</span>
+      </button>
+      <button class="ka-nav-item" data-sec="vars">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Variables</span>
+      </button>
+      <button class="ka-nav-item" data-sec="files">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        <span>Files</span>
+      </button>
+      <button class="ka-nav-item" data-sec="webhooks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>Webhooks</span>
+      </button>
+      <button class="ka-nav-item" data-sec="blacklists">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+        <span>Blacklists</span>
+      </button>
+      <button class="ka-nav-item" data-sec="sessions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span>Sessions</span>
+      </button>
+      <button class="ka-nav-item" data-sec="logs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+        <span>Logs</span>
+      </button>
+      <button class="ka-nav-item" data-sec="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>App Settings</span>
+      </button>
+    </nav>
+
+    <nav class="ka-nav" id="ka-nav-account">
+      <button class="ka-nav-item" data-sec="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>2FA Security</span>
+      </button>
+      <button class="ka-nav-item ka-nav-danger" id="logout-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Sign Out</span>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="ka-main">
+    <div class="ka-breadcrumb">
+      <div>
+        <span class="bc-root">Dashboard</span>
+        <span class="bc-sep">/</span>
+        <strong id="page-title">Overview</strong>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="refresh-btn">Refresh Data</button>
+    </div>
+
+    <div id="dash-alert" class="alert" hidden></div>
+
+    <!-- OVERVIEW -->
+    <section class="dash-section active" id="sec-overview">
+      <div class="ka-kpi-grid">
+        <div class="ka-kpi">
+          <div class="ka-kpi-icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          </div>
+          <div><strong id="st-users">0</strong><span>Total Users</span></div>
         </div>
-        <div class="card">
-          <h3 style="margin-bottom:1rem">Application Credentials (API 1.2 &amp; Seller)</h3>
-          <div class="grid-4">
-            <div class="field"><label>App Name</label><input id="cred-name" readonly class="mono" /></div>
-            <div class="field"><label>Owner ID</label><input id="cred-ownerid" readonly class="mono" /></div>
-            <div class="field"><label>App Secret</label><input id="cred-secret" readonly class="mono" /></div>
-            <div class="field"><label>Seller Key</label><input id="cred-sellerkey" readonly class="mono" /></div>
+        <div class="ka-kpi">
+          <div class="ka-kpi-icon indigo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777z"/></svg>
+          </div>
+          <div><strong id="st-keys">0</strong><span>Total Licenses</span></div>
+        </div>
+        <div class="ka-kpi">
+          <div class="ka-kpi-icon emerald">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div><strong id="st-unused">0</strong><span>Unused Licenses</span></div>
+        </div>
+        <div class="ka-kpi">
+          <div class="ka-kpi-icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          </div>
+          <div><strong id="st-online">0</strong><span>Online Sessions</span></div>
+        </div>
+      </div>
+
+      <div class="ka-panel" style="margin-bottom:1.25rem">
+        <div class="ka-panel-head">
+          <div>
+            <h3>Application Credentials</h3>
+            <p>Use these credentials in your GHEE AUTH v1.2 client or Seller API scripts.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="toggle-secrets-btn">Reveal Secrets</button>
+        </div>
+        <div class="ka-cred-grid">
+          <div class="ka-cred-item">
+            <label>App Name</label>
+            <div class="ka-copy-row"><input id="cred-name" readonly class="mono" /><button type="button" class="btn btn-secondary btn-sm copy-field" data-target="cred-name">Copy</button></div>
+          </div>
+          <div class="ka-cred-item">
+            <label>Owner ID</label>
+            <div class="ka-copy-row"><input id="cred-ownerid" readonly class="mono" /><button type="button" class="btn btn-secondary btn-sm copy-field" data-target="cred-ownerid">Copy</button></div>
+          </div>
+          <div class="ka-cred-item">
+            <label>App Secret</label>
+            <div class="ka-copy-row"><input id="cred-secret" type="password" readonly class="mono" /><button type="button" class="btn btn-secondary btn-sm copy-field" data-target="cred-secret">Copy</button></div>
+          </div>
+          <div class="ka-cred-item">
+            <label>Seller Key</label>
+            <div class="ka-copy-row"><input id="cred-sellerkey" type="password" readonly class="mono" /><button type="button" class="btn btn-secondary btn-sm copy-field" data-target="cred-sellerkey">Copy</button></div>
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- LICENSES -->
-      <section class="dash-section" id="sec-licenses">
-        <form class="inline-form" id="form-gen-license">
-          <div class="field"><label>Amount</label><input type="number" id="lic-amount" value="1" min="1" max="100" /></div>
-          <div class="field"><label>Days (-1 Lifetime)</label><input type="number" id="lic-days" value="30" /></div>
-          <div class="field"><label>Level</label><input type="number" id="lic-level" value="1" min="1" /></div>
-          <div class="field"><label>Mask</label><input type="text" id="lic-mask" value="GHEE-******-******" /></div>
-          <div class="field"><label>Note</label><input type="text" id="lic-note" placeholder="Optional" /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Generate</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-del-unused">Del Unused</button>
-          <button type="button" class="btn btn-danger btn-sm" id="btn-del-all-lic">Del All</button>
-        </form>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Key</th><th>Days</th><th>Level</th><th>Status</th><th>Used By</th><th>Note</th><th>Actions</th></tr></thead>
-            <tbody id="tbl-licenses"></tbody>
-          </table>
+      <div class="ka-panel">
+        <div class="ka-panel-head">
+          <div>
+            <h3>Quick Integration</h3>
+            <p>Drop-in initialization endpoint for your client application.</p>
+          </div>
         </div>
-      </section>
+        <pre class="ep-code" id="quick-init-code">POST https://gheeauth.vercel.app/api/1.2/</pre>
+      </div>
+    </section>
 
-      <!-- USERS -->
-      <section class="dash-section" id="sec-users">
-        <form class="inline-form" id="form-add-user">
-          <div class="field"><label>Username</label><input type="text" id="usr-name" required /></div>
-          <div class="field"><label>Password</label><input type="text" id="usr-pass" required /></div>
-          <div class="field"><label>Days</label><input type="number" id="usr-days" value="30" /></div>
-          <div class="field"><label>Subscription</label><input type="text" id="usr-sub" value="default" /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Create User</button>
-        </form>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Username</th><th>HWID</th><th>IP</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="tbl-users"></tbody>
-          </table>
-        </div>
-      </section>
+    <!-- LICENSES -->
+    <section class="dash-section" id="sec-licenses">
+      <form class="inline-form" id="form-gen-license">
+        <div class="field"><label>Amount</label><input type="number" id="lic-amount" value="1" min="1" max="100" /></div>
+        <div class="field"><label>Days (-1 Lifetime)</label><input type="number" id="lic-days" value="30" /></div>
+        <div class="field"><label>Level</label><input type="number" id="lic-level" value="1" min="1" /></div>
+        <div class="field"><label>Mask</label><input type="text" id="lic-mask" value="GHEE-******-******" /></div>
+        <div class="field"><label>Note</label><input type="text" id="lic-note" placeholder="Optional" /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Generate Keys</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-del-unused">Del Unused</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-del-all-lic">Del All</button>
+      </form>
+      <div class="ka-search-bar">
+        <input type="text" id="lic-search" placeholder="Search license keys, notes, or used by..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Days</th><th>Level</th><th>Status</th><th>Used By</th><th>Note</th><th>Actions</th></tr></thead>
+          <tbody id="tbl-licenses"></tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- SUBSCRIPTIONS -->
-      <section class="dash-section" id="sec-subscriptions">
-        <form class="inline-form" id="form-add-sub">
-          <div class="field"><label>Name</label><input type="text" id="sub-name" required placeholder="vip" /></div>
-          <div class="field"><label>Level</label><input type="number" id="sub-level" value="2" min="1" /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Add Subscription</button>
-        </form>
-        <div class="table-wrap">
-          <table><thead><tr><th>Name</th><th>Level</th><th>Actions</th></tr></thead><tbody id="tbl-subs"></tbody></table>
-        </div>
-      </section>
+    <!-- USERS -->
+    <section class="dash-section" id="sec-users">
+      <form class="inline-form" id="form-add-user">
+        <div class="field"><label>Username</label><input type="text" id="usr-name" required /></div>
+        <div class="field"><label>Password</label><input type="text" id="usr-pass" required /></div>
+        <div class="field"><label>Days</label><input type="number" id="usr-days" value="30" /></div>
+        <div class="field"><label>Subscription</label><input type="text" id="usr-sub" value="default" /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Create User</button>
+      </form>
+      <div class="ka-search-bar">
+        <input type="text" id="usr-search" placeholder="Search users by username, HWID, or IP..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Username</th><th>HWID</th><th>IP</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tbl-users"></tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- VARS -->
-      <section class="dash-section" id="sec-vars">
-        <form class="inline-form" id="form-add-var">
-          <div class="field"><label>Variable ID</label><input type="text" id="var-id" required placeholder="motd" /></div>
-          <div class="field"><label>Value</label><input type="text" id="var-msg" required placeholder="Welcome!" /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Save Variable</button>
-        </form>
-        <div class="table-wrap">
-          <table><thead><tr><th>Var ID</th><th>Value</th><th>Actions</th></tr></thead><tbody id="tbl-vars"></tbody></table>
-        </div>
-      </section>
+    <!-- SUBSCRIPTIONS -->
+    <section class="dash-section" id="sec-subscriptions">
+      <form class="inline-form" id="form-add-sub">
+        <div class="field"><label>Name</label><input type="text" id="sub-name" required placeholder="vip" /></div>
+        <div class="field"><label>Level</label><input type="number" id="sub-level" value="2" min="1" /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Add Subscription</button>
+      </form>
+      <div class="table-wrap">
+        <table><thead><tr><th>Name</th><th>Level</th><th>Actions</th></tr></thead><tbody id="tbl-subs"></tbody></table>
+      </div>
+    </section>
 
-      <!-- FILES -->
-      <section class="dash-section" id="sec-files">
-        <form class="inline-form" id="form-add-file">
-          <div class="field"><label>File ID</label><input type="text" id="file-id" required placeholder="loader" /></div>
-          <div class="field"><label>Download URL</label><input type="url" id="file-url" required placeholder="https://..." /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Add File</button>
-        </form>
-        <div class="table-wrap">
-          <table><thead><tr><th>File ID</th><th>URL</th><th>Actions</th></tr></thead><tbody id="tbl-files"></tbody></table>
-        </div>
-      </section>
+    <!-- VARS -->
+    <section class="dash-section" id="sec-vars">
+      <form class="inline-form" id="form-add-var">
+        <div class="field"><label>Variable ID</label><input type="text" id="var-id" required placeholder="motd" /></div>
+        <div class="field"><label>Value</label><input type="text" id="var-msg" required placeholder="Welcome!" /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Save Variable</button>
+      </form>
+      <div class="table-wrap">
+        <table><thead><tr><th>Var ID</th><th>Value</th><th>Actions</th></tr></thead><tbody id="tbl-vars"></tbody></table>
+      </div>
+    </section>
 
-      <!-- WEBHOOKS -->
-      <section class="dash-section" id="sec-webhooks">
-        <form class="inline-form" id="form-add-wh">
-          <div class="field"><label>Webhook ID</label><input type="text" id="wh-id" required placeholder="notify" /></div>
-          <div class="field"><label>Base URL</label><input type="url" id="wh-url" required placeholder="https://..." /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Add Webhook</button>
-        </form>
-        <div class="table-wrap">
-          <table><thead><tr><th>Webhook ID</th><th>Base URL</th><th>Actions</th></tr></thead><tbody id="tbl-webhooks"></tbody></table>
-        </div>
-      </section>
+    <!-- FILES -->
+    <section class="dash-section" id="sec-files">
+      <form class="inline-form" id="form-add-file">
+        <div class="field"><label>File ID</label><input type="text" id="file-id" required placeholder="loader" /></div>
+        <div class="field"><label>Download URL</label><input type="url" id="file-url" required placeholder="https://..." /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Add File</button>
+      </form>
+      <div class="table-wrap">
+        <table><thead><tr><th>File ID</th><th>URL</th><th>Actions</th></tr></thead><tbody id="tbl-files"></tbody></table>
+      </div>
+    </section>
 
-      <!-- BLACKLISTS -->
-      <section class="dash-section" id="sec-blacklists">
-        <form class="inline-form" id="form-add-bl">
-          <div class="field"><label>HWID</label><input type="text" id="bl-hwid" placeholder="Optional" /></div>
-          <div class="field"><label>IP</label><input type="text" id="bl-ip" placeholder="Optional" /></div>
-          <div class="field"><label>Reason</label><input type="text" id="bl-reason" value="Blacklisted" /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Blacklist</button>
-        </form>
-        <div class="table-wrap">
-          <table><thead><tr><th>HWID</th><th>IP</th><th>Reason</th><th>Actions</th></tr></thead><tbody id="tbl-blacks"></tbody></table>
-        </div>
-      </section>
+    <!-- WEBHOOKS -->
+    <section class="dash-section" id="sec-webhooks">
+      <form class="inline-form" id="form-add-wh">
+        <div class="field"><label>Webhook ID</label><input type="text" id="wh-id" required placeholder="notify" /></div>
+        <div class="field"><label>Base URL</label><input type="url" id="wh-url" required placeholder="https://..." /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Add Webhook</button>
+      </form>
+      <div class="table-wrap">
+        <table><thead><tr><th>Webhook ID</th><th>Base URL</th><th>Actions</th></tr></thead><tbody id="tbl-webhooks"></tbody></table>
+      </div>
+    </section>
 
-      <!-- SESSIONS -->
-      <section class="dash-section" id="sec-sessions">
-        <div class="panel-bar">
-          <span>Active client sessions</span>
-          <button type="button" class="btn btn-danger btn-sm" id="btn-kill-sessions">Kill All Sessions</button>
-        </div>
-        <div class="table-wrap">
-          <table><thead><tr><th>Session ID</th><th>User</th><th>Validated</th><th>Expires</th></tr></thead><tbody id="tbl-sessions"></tbody></table>
-        </div>
-      </section>
+    <!-- BLACKLISTS -->
+    <section class="dash-section" id="sec-blacklists">
+      <form class="inline-form" id="form-add-bl">
+        <div class="field"><label>HWID</label><input type="text" id="bl-hwid" placeholder="Optional" /></div>
+        <div class="field"><label>IP</label><input type="text" id="bl-ip" placeholder="Optional" /></div>
+        <div class="field"><label>Reason</label><input type="text" id="bl-reason" value="Blacklisted" /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Blacklist</button>
+      </form>
+      <div class="table-wrap">
+        <table><thead><tr><th>HWID</th><th>IP</th><th>Reason</th><th>Actions</th></tr></thead><tbody id="tbl-blacks"></tbody></table>
+      </div>
+    </section>
 
-      <!-- LOGS -->
-      <section class="dash-section" id="sec-logs">
-        <div class="table-wrap">
-          <table><thead><tr><th>Time</th><th>User</th><th>PC User</th><th>Message</th></tr></thead><tbody id="tbl-logs"></tbody></table>
-        </div>
-      </section>
+    <!-- SESSIONS -->
+    <section class="dash-section" id="sec-sessions">
+      <div class="panel-bar">
+        <span>Active client sessions</span>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-kill-sessions">Kill All Sessions</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Session ID</th><th>User</th><th>Validated</th><th>Expires</th></tr></thead><tbody id="tbl-sessions"></tbody></table>
+      </div>
+    </section>
 
-      <!-- SETTINGS -->
-      <section class="dash-section" id="sec-settings">
-        <div class="grid-3">
-          <form class="card" id="form-settings">
-            <h3 style="margin-bottom:1rem">Application Settings</h3>
-            <div class="field"><label>App Name</label><input id="set-name" /></div>
-            <div class="field"><label>Version</label><input id="set-ver" /></div>
-            <div class="field"><label>App Hash (optional)</label><input id="set-hash" /></div>
-            <div class="field"><label>HWID Lock</label><select id="set-hwid"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
-            <div class="field"><label>App Status</label><select id="set-paused"><option value="false">Active</option><option value="true">Paused</option></select></div>
+    <!-- LOGS -->
+    <section class="dash-section" id="sec-logs">
+      <div class="table-wrap">
+        <table><thead><tr><th>Time</th><th>User</th><th>PC User</th><th>Message</th></tr></thead><tbody id="tbl-logs"></tbody></table>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="dash-section" id="sec-settings">
+      <div class="grid-3">
+        <form class="card" id="form-settings">
+          <h3 style="margin-bottom:1rem">Application Settings</h3>
+          <div class="field"><label>App Name</label><input id="set-name" /></div>
+          <div class="field"><label>Version</label><input id="set-ver" /></div>
+          <div class="field"><label>App Hash (optional)</label><input id="set-hash" /></div>
+          <div class="field"><label>HWID Lock</label><select id="set-hwid"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label>App Status</label><select id="set-paused"><option value="false">Active</option><option value="true">Paused</option></select></div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
             <button type="submit" class="btn btn-primary btn-sm">Save Settings</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-rotate-seller">Rotate Seller Key</button>
-          </form>
+          </div>
+        </form>
 
-          <div class="card">
-            <h3 style="margin-bottom:0.75rem">Two-Factor Authentication (TOTP)</h3>
-            <p style="margin-bottom:1rem">Protect your owner account with an authenticator app.</p>
-            <div id="twofa-status" class="mono" style="margin-bottom:1rem;color:var(--accent)"></div>
+        <div class="card">
+          <h3 style="margin-bottom:0.75rem">Two-Factor Authentication (TOTP)</h3>
+          <p style="margin-bottom:1rem">Protect your owner account with an authenticator app.</p>
+          <div id="twofa-status" class="mono" style="margin-bottom:1rem;color:var(--sky)"></div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-2fa-setup">Generate 2FA Secret</button>
             <button type="button" class="btn btn-danger btn-sm" id="btn-2fa-disable">Disable 2FA</button>
-            <div id="twofa-box" hidden style="margin-top:1rem">
-              <div class="field"><label>Secret</label><input id="twofa-secret" readonly class="mono" /></div>
-              <div class="field"><label>Verify 6-digit Code</label><input id="twofa-code" maxlength="6" /></div>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-2fa-enable">Enable 2FA</button>
-            </div>
+          </div>
+          <div id="twofa-box" hidden style="margin-top:1rem">
+            <div class="field"><label>Secret</label><input id="twofa-secret" readonly class="mono" /></div>
+            <div class="field"><label>Verify 6-digit Code</label><input id="twofa-code" maxlength="6" /></div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-2fa-enable">Enable 2FA</button>
           </div>
         </div>
-      </section>
-    </main>
-  </div>
+      </div>
+    </section>
+  </main>
 
   <script src="js/dashboard.js"></script>
 </body>
