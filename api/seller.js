@@ -402,6 +402,46 @@ export default async function handler(req, res) {
     return sendJson(res, 200, { success: true, logs: db.logs.filter((l) => l.app_id === app.id) });
   }
 
+  if (type === 'addtoken') {
+    const tokenStr = randomId(16).toUpperCase();
+    db.tokens.push({
+      id: randomId(8),
+      app_id: app.id,
+      token: tokenStr,
+      days: Number(params.days || 30),
+      level: Number(params.level || 1),
+      used: false,
+      created_at: nowSec(),
+    });
+    await saveDb(db);
+    return sendJson(res, 200, { success: true, token: tokenStr });
+  }
+
+  if (type === 'deltoken') {
+    db.tokens = db.tokens.filter((t) => !(t.app_id === app.id && t.token === String(params.token || '')));
+    await saveDb(db);
+    return sendJson(res, 200, { success: true, message: 'Token deleted.' });
+  }
+
+  if (type === 'fetchalltokens') {
+    return sendJson(res, 200, { success: true, tokens: db.tokens.filter((t) => t.app_id === app.id) });
+  }
+
+  if (type === 'muteuser') {
+    const u = String(params.user || '').trim();
+    if (!u) return sendJson(res, 200, { success: false, message: 'Missing user.' });
+    db.chatmutes.push({ id: randomId(8), app_id: app.id, user: u, expiry: Number(params.time || 0) });
+    await saveDb(db);
+    return sendJson(res, 200, { success: true, message: 'User muted.' });
+  }
+
+  if (type === 'unmuteuser') {
+    const u = String(params.user || '').trim().toLowerCase();
+    db.chatmutes = db.chatmutes.filter((m) => !(m.app_id === app.id && m.user.toLowerCase() === u));
+    await saveDb(db);
+    return sendJson(res, 200, { success: true, message: 'User unmuted.' });
+  }
+
   if (type === 'stats') {
     return sendJson(res, 200, {
       success: true,

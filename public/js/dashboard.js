@@ -10,6 +10,7 @@
   let activeAppId = '';
   let state = null;
   let secretsRevealed = false;
+  let activeSdk = 'curl';
 
   const alertEl = document.getElementById('dash-alert');
   const appSelect = document.getElementById('app-select');
@@ -133,16 +134,36 @@
     document.getElementById('cred-secret').value = app.secret;
     document.getElementById('cred-sellerkey').value = app.sellerkey;
 
-    document.getElementById('quick-init-code').textContent =
-      `curl -X POST https://gheeauth.vercel.app/api/1.2/ \\\n  -H "Content-Type: application/json" \\\n  -d '{"type":"init","name":"${app.name}","ownerid":"${app.ownerid}","ver":"${app.ver || '1.0'}"}'`;
+    renderSdkSnippet();
 
     document.getElementById('set-name').value = app.name;
     document.getElementById('set-ver').value = app.ver || '1.0';
     document.getElementById('set-hash').value = app.hash || '';
     document.getElementById('set-hwid').value = String(Boolean(app.hwidcheck));
     document.getElementById('set-paused').value = String(Boolean(app.paused));
+    const msgs = app.messages || {};
+    document.getElementById('msg-paused').value = msgs.paused || '';
+    document.getElementById('msg-keynotfound').value = msgs.keynotfound || '';
+    document.getElementById('msg-hwidmismatch').value = msgs.hwidmismatch || '';
+    document.getElementById('msg-noactivesubs').value = msgs.noactivesubs || '';
 
     renderTables();
+  }
+
+  function renderSdkSnippet() {
+    if (!state || !state.app) return;
+    const { app } = state;
+    const el = document.getElementById('quick-init-code');
+    if (!el) return;
+    if (activeSdk === 'curl') {
+      el.textContent = `curl -X POST https://gheeauth.vercel.app/api/1.2/ \\\n  -H "Content-Type: application/json" \\\n  -d '{"type":"init","name":"${app.name}","ownerid":"${app.ownerid}","ver":"${app.ver || '1.0'}"}'`;
+    } else if (activeSdk === 'cs') {
+      el.textContent = `public static api GheeAuth = new api(\n    name: "${app.name}",\n    ownerid: "${app.ownerid}",\n    secret: "${app.secret}",\n    version: "${app.ver || '1.0'}"\n); // Set endpoint: https://gheeauth.vercel.app/api/1.2/`;
+    } else if (activeSdk === 'cpp') {
+      el.textContent = `std::string name = "${app.name}";\nstd::string ownerid = "${app.ownerid}";\nstd::string secret = "${app.secret}";\nstd::string version = "${app.ver || '1.0'}";\nstd::string url = "https://gheeauth.vercel.app/api/1.2/";`;
+    } else {
+      el.textContent = `import requests\nr = requests.post("https://gheeauth.vercel.app/api/1.2/", json={\n    "type": "init",\n    "name": "${app.name}",\n    "ownerid": "${app.ownerid}",\n    "ver": "${app.ver || '1.0'}"\n}).json()`;
+    }
   }
 
   function fmtExp(subs) {
@@ -221,6 +242,24 @@
     document.getElementById('tbl-logs').innerHTML = (state.logs || []).map((l) => `
       <tr><td>${new Date(l.logdate * 1000).toLocaleString()}</td><td>${esc(l.credential || '—')}</td><td>${esc(l.pcuser)}</td><td>${esc(l.logdata)}</td></tr>
     `).join('') || '<tr><td colspan="4">No logs recorded.</td></tr>';
+
+    document.getElementById('tbl-chats').innerHTML = (state.chats || []).slice().reverse().map((c) => `
+      <tr><td>${esc(c.channel)}</td><td>${esc(c.author)}</td><td>${esc(c.message)}</td><td>${new Date(c.timestamp * 1000).toLocaleTimeString()}</td></tr>
+    `).join('') || '<tr><td colspan="4">No chat messages.</td></tr>';
+
+    document.getElementById('tbl-mutes').innerHTML = (state.chatmutes || []).map((m) => `
+      <tr><td>${esc(m.user)}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('chats/mutes','${esc(m.id)}')">Unmute</button></td></tr>
+    `).join('') || '<tr><td colspan="2">No muted users.</td></tr>';
+
+    document.getElementById('tbl-tokens').innerHTML = (state.tokens || []).map((t) => `
+      <tr>
+        <td class="mono">${esc(t.token)}</td>
+        <td>${esc(t.days)}d</td>
+        <td>${esc(t.level)}</td>
+        <td><span class="pill ${t.used ? 'pill-warn' : 'pill-ok'}">${t.used ? 'Used' : 'Active'}</span></td>
+        <td><button class="btn btn-danger btn-sm" onclick="delItem('tokens','${esc(t.id)}')">Del</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="5">No tokens generated.</td></tr>';
   }
 
   document.getElementById('lic-search')?.addEventListener('input', renderTables);
@@ -284,6 +323,112 @@
 
   document.getElementById('btn-del-unused').addEventListener('click', () => window.licAction('', 'delunused'));
   document.getElementById('btn-del-all-lic').addEventListener('click', () => window.licAction('', 'delall'));
+
+  document.getElementById('btn-export-lic')?.addEventListener('click', () => {
+    const unused = (state?.licenses || []).filter((l) => !l.used && !l.banned).map((l) => l.key);
+    if (!unused.length) return showAlert('No unused keys to export.', false);
+    const blob = new Blob([unused.join('\n')], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${state.app?.name || 'gheeauth'}-keys.txt`;
+    a.click();
+  });
+
+  document.getElementById('sdk-tabs')?.addEventListener('click', (e) => {
+    const tab = e.target.closest('.sdk-tab');
+    if (tab) {
+      activeSdk = tab.dataset.sdk;
+      document.querySelectorAll('.sdk-tab').forEach((b) => {
+        b.classList.toggle('btn-primary', b === tab);
+        b.classList.toggle('btn-secondary', b !== tab);
+      });
+      renderSdkSnippet();
+    }
+  });
+
+  document.getElementById('copy-sdk-btn')?.addEventListener('click', (e) => {
+    const txt = document.getElementById('quick-init-code')?.textContent || '';
+    navigator.clipboard.writeText(txt).then(() => {
+      e.target.textContent = 'Copied';
+      setTimeout(() => { e.target.textContent = 'Copy'; }, 1200);
+    }).catch(() => {});
+  });
+
+  document.getElementById('form-send-chat')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/chats/send`, {
+        method: 'POST',
+        body: JSON.stringify({ channel: document.getElementById('chat-ch').value, message: document.getElementById('chat-msg').value }),
+      });
+      document.getElementById('chat-msg').value = '';
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-mute-chat')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/chats/mute`, {
+        method: 'POST',
+        body: JSON.stringify({ user: document.getElementById('mute-user').value }),
+      });
+      e.target.reset();
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('btn-clear-chat')?.addEventListener('click', async () => {
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/chats/clear`, { method: 'POST' });
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-gen-token')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/tokens`, {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: Number(document.getElementById('tok-amount').value),
+          days: Number(document.getElementById('tok-days').value),
+          level: Number(document.getElementById('tok-level').value),
+        }),
+      });
+      showAlert('Token(s) generated.');
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('form-messages')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/settings`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          messages: {
+            paused: document.getElementById('msg-paused').value,
+            keynotfound: document.getElementById('msg-keynotfound').value,
+            hwidmismatch: document.getElementById('msg-hwidmismatch').value,
+            noactivesubs: document.getElementById('msg-noactivesubs').value,
+          },
+        }),
+      });
+      showAlert('Custom messages saved.');
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
+
+  document.getElementById('btn-delete-app')?.addEventListener('click', async () => {
+    if (!confirm('Delete this application and all its keys/users?')) return;
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}`, { method: 'DELETE' });
+      activeAppId = '';
+      showAlert('Application deleted.');
+      await loadApps();
+    } catch (err) { showAlert(err.message, false); }
+  });
 
   document.getElementById('form-add-user').addEventListener('submit', async (e) => {
     e.preventDefault();

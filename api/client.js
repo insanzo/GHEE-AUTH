@@ -486,13 +486,18 @@ export default async function handler(req, res) {
 
   if (type === 'chatsend') {
     const ch = String(params.channel || 'general');
+    const author = sess.user || 'User';
+    const muted = (db.chatmutes || []).some(
+      (m) => m.app_id === app.id && m.user.toLowerCase() === author.toLowerCase() && (m.expiry === 0 || m.expiry > nowSec())
+    );
+    if (muted) return sendJson(res, 200, { success: false, message: 'You are muted from chat.' });
     const msg = String(params.message || '').trim().slice(0, 300);
     if (!msg) return sendJson(res, 200, { success: false, message: 'Empty message.' });
     db.chats.push({
       id: randomId(8),
       app_id: app.id,
       channel: ch,
-      author: sess.user || 'User',
+      author,
       message: msg,
       timestamp: nowSec(),
     });

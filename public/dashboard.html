@@ -93,6 +93,14 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
         <span>Logs</span>
       </button>
+      <button class="ka-nav-item" data-sec="chats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chats &amp; Mutes</span>
+      </button>
+      <button class="ka-nav-item" data-sec="tokens">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6"/></svg>
+        <span>Tokens</span>
+      </button>
       <button class="ka-nav-item" data-sec="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>App Settings</span>
@@ -185,7 +193,14 @@
         <div class="ka-panel-head">
           <div>
             <h3>Quick Integration</h3>
-            <p>Drop-in initialization endpoint for your client application.</p>
+            <p>Drop-in initialization code pre-filled with your active application credentials.</p>
+          </div>
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="sdk-tabs">
+            <button type="button" class="btn btn-primary btn-sm sdk-tab" data-sdk="curl">cURL</button>
+            <button type="button" class="btn btn-secondary btn-sm sdk-tab" data-sdk="cs">C#</button>
+            <button type="button" class="btn btn-secondary btn-sm sdk-tab" data-sdk="cpp">C++</button>
+            <button type="button" class="btn btn-secondary btn-sm sdk-tab" data-sdk="py">Python</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-sdk-btn">Copy</button>
           </div>
         </div>
         <pre class="ep-code" id="quick-init-code">POST https://gheeauth.vercel.app/api/1.2/</pre>
@@ -201,6 +216,7 @@
         <div class="field"><label>Mask</label><input type="text" id="lic-mask" value="GHEE-******-******" /></div>
         <div class="field"><label>Note</label><input type="text" id="lic-note" placeholder="Optional" /></div>
         <button type="submit" class="btn btn-primary btn-sm">Generate Keys</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-export-lic">Export Unused (.txt)</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-del-unused">Del Unused</button>
         <button type="button" class="btn btn-danger btn-sm" id="btn-del-all-lic">Del All</button>
       </form>
@@ -314,6 +330,41 @@
       </div>
     </section>
 
+    <!-- CHATS & MUTES -->
+    <section class="dash-section" id="sec-chats">
+      <form class="inline-form" id="form-send-chat">
+        <div class="field"><label>Channel</label><input type="text" id="chat-ch" value="general" required /></div>
+        <div class="field"><label>Announcement Message</label><input type="text" id="chat-msg" placeholder="Broadcast message..." required /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Send Message</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-clear-chat">Clear Chats</button>
+      </form>
+      <form class="inline-form" id="form-mute-chat">
+        <div class="field"><label>Mute Username</label><input type="text" id="mute-user" placeholder="username" required /></div>
+        <button type="submit" class="btn btn-secondary btn-sm">Mute User</button>
+      </form>
+      <div class="grid-3" style="grid-template-columns:2fr 1fr">
+        <div class="table-wrap">
+          <table><thead><tr><th>Channel</th><th>Author</th><th>Message</th><th>Time</th></tr></thead><tbody id="tbl-chats"></tbody></table>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Muted User</th><th>Action</th></tr></thead><tbody id="tbl-mutes"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOKENS -->
+    <section class="dash-section" id="sec-tokens">
+      <form class="inline-form" id="form-gen-token">
+        <div class="field"><label>Amount</label><input type="number" id="tok-amount" value="1" min="1" max="50" /></div>
+        <div class="field"><label>Days</label><input type="number" id="tok-days" value="30" /></div>
+        <div class="field"><label>Level</label><input type="number" id="tok-level" value="1" min="1" /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Generate Tokens</button>
+      </form>
+      <div class="table-wrap">
+        <table><thead><tr><th>Token</th><th>Days</th><th>Level</th><th>Status</th><th>Action</th></tr></thead><tbody id="tbl-tokens"></tbody></table>
+      </div>
+    </section>
+
     <!-- SETTINGS -->
     <section class="dash-section" id="sec-settings">
       <div class="grid-3">
@@ -327,7 +378,17 @@
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
             <button type="submit" class="btn btn-primary btn-sm">Save Settings</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-rotate-seller">Rotate Seller Key</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-delete-app">Delete App</button>
           </div>
+        </form>
+
+        <form class="card" id="form-messages">
+          <h3 style="margin-bottom:1rem">Custom Client Messages</h3>
+          <div class="field"><label>Paused Message</label><input id="msg-paused" /></div>
+          <div class="field"><label>Invalid Key Message</label><input id="msg-keynotfound" /></div>
+          <div class="field"><label>HWID Mismatch Message</label><input id="msg-hwidmismatch" /></div>
+          <div class="field"><label>No Active Sub Message</label><input id="msg-noactivesubs" /></div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Messages</button>
         </form>
 
         <div class="card">

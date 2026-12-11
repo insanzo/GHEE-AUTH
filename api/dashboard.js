@@ -82,6 +82,9 @@ export default async function handler(req, res) {
       blacklists: db.blacklists.filter((b) => b.app_id === app.id),
       logs: db.logs.filter((l) => l.app_id === app.id).slice(0, 100),
       sessions: db.sessions.filter((s) => s.app_id === app.id && s.expiry > now),
+      chats: db.chats.filter((c) => c.app_id === app.id).slice(-100),
+      chatmutes: db.chatmutes.filter((m) => m.app_id === app.id),
+      tokens: db.tokens.filter((t) => t.app_id === app.id),
     });
   }
 
@@ -89,6 +92,9 @@ export default async function handler(req, res) {
     const allowed = ['name', 'ver', 'hash', 'hwidcheck', 'paused', 'minusername', 'reseller_store'];
     for (const k of allowed) {
       if (k in body) app[k] = body[k];
+    }
+    if (body.messages && typeof body.messages === 'object') {
+      app.messages = { ...(app.messages || {}), ...body.messages };
     }
     if (body.rotateSellerKey) app.sellerkey = randomId(20);
     await saveDb(db);
@@ -304,6 +310,62 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST' && sub === 'sessions/killall') {
     db.sessions = db.sessions.filter((s) => s.app_id !== app.id);
+    await saveDb(db);
+    return sendJson(res, 200, { success: true });
+  }
+
+  if (req.method === 'POST' && sub === 'tokens') {
+    const amount = Math.min(50, Math.max(1, Number(body.amount || 1)));
+    const days = Number(body.days || 30);
+    const level = Number(body.level || 1);
+    for (let i = 0; i < amount; i++) {
+      db.tokens.unshift({
+        id: randomId(8),
+        app_id: app.id,
+        token: randomId(16).toUpperCase(),
+        days,
+        level,
+        used: false,
+        created_at: nowSec(),
+      });
+    }
+    await saveDb(db);
+    return sendJson(res, 201, { success: true });
+  }
+
+  if (req.method === 'DELETE' && sub.startsWith('tokens/')) {
+    const id = sub.slice('tokens/'.length);
+    db.tokens = db.tokens.filter((t) => !(t.app_id === app.id && t.id === id));
+    await saveDb(db);
+    return sendJson(res, 200, { success: true });
+  }
+
+  if (req.method === 'POST' && sub === 'chats/send') {
+    const channel = String(body.channel || 'general').trim();
+    const message = String(body.message || '').trim().slice(0, 300);
+    if (!message) return sendJson(res, 400, { success: false, message: 'Empty message.' });
+    db.chats.push({ id: randomId(8), app_id: app.id, channel, author: `[Owner] ${session.u}`, message, timestamp: nowSec() });
+    await saveDb(db);
+    return sendJson(res, 201, { success: true });
+  }
+
+  if (req.method === 'POST' && sub === 'chats/mute') {
+    const user = String(body.user || '').trim();
+    if (!user) return sendJson(res, 400, { success: false, message: 'Username required.' });
+    db.chatmutes.push({ id: randomId(8), app_id: app.id, user, expiry: 0 });
+    await saveDb(db);
+    return sendJson(res, 201, { success: true });
+  }
+
+  if (req.method === 'DELETE' && sub.startsWith('chats/mutes/')) {
+    const id = sub.slice('chats/mutes/'.length);
+    db.chatmutes = db.chatmutes.filter((m) => !(m.app_id === app.id && m.id === id));
+    await saveDb(db);
+    return sendJson(res, 200, { success: true });
+  }
+
+  if (req.method === 'POST' && sub === 'chats/clear') {
+    db.chats = db.chats.filter((c) => c.app_id !== app.id);
     await saveDb(db);
     return sendJson(res, 200, { success: true });
   }
