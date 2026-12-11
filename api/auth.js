@@ -209,33 +209,54 @@ export default async function handler(req, res) {
     const totpCode = String(body.code || '').trim();
 
     const acc = db.accounts.find((a) => a.username === username);
-    if (!acc || !verifyPassword(password, acc.password)) {
+    if (acc) {
+      if (!verifyPassword(password, acc.password)) {
+        return sendJson(res, 401, { success: false, message: 'Invalid username or password.' });
+      }
+      if (acc.totp_enabled && acc.totp_secret) {
+        if (!totpCode) {
+          return sendJson(res, 200, {
+            success: false,
+            requires2fa: true,
+            message: '2FA verification code required.',
+          });
+        }
+        const secret = decryptSecret(acc.totp_secret);
+        if (!verifyTotp(secret, totpCode)) {
+          return sendJson(res, 401, { success: false, message: 'Invalid 2FA code.' });
+        }
+      }
+      const token = signToken({ u: acc.username, r: acc.role || 'owner' });
+      return sendJson(res, 200, {
+        success: true,
+        token,
+        user: {
+          username: acc.username,
+          email: acc.email || '',
+          role: acc.role || 'owner',
+          totp_enabled: Boolean(acc.totp_enabled),
+        },
+      });
+    }
+
+    // Check Manager / Reseller sub-accounts
+    const mgr = (db.managers || []).find((m) => m.username === username);
+    if (!mgr || !verifyPassword(password, mgr.password)) {
       return sendJson(res, 401, { success: false, message: 'Invalid username or password.' });
     }
-
-    if (acc.totp_enabled && acc.totp_secret) {
-      if (!totpCode) {
-        return sendJson(res, 200, {
-          success: false,
-          requires2fa: true,
-          message: '2FA verification code required.',
-        });
-      }
-      const secret = decryptSecret(acc.totp_secret);
-      if (!verifyTotp(secret, totpCode)) {
-        return sendJson(res, 401, { success: false, message: 'Invalid 2FA code.' });
-      }
+    if (mgr.enabled === false) {
+      return sendJson(res, 403, { success: false, message: 'Manager account is disabled.' });
     }
-
-    const token = signToken({ u: acc.username, r: acc.role || 'owner' });
+    const token = signToken({ u: mgr.username, r: 'manager', app_id: mgr.app_id, owner: mgr.owner });
     return sendJson(res, 200, {
       success: true,
       token,
       user: {
-        username: acc.username,
-        email: acc.email || '',
-        role: acc.role || 'owner',
-        totp_enabled: Boolean(acc.totp_enabled),
+        username: mgr.username,
+        email: '',
+        role: 'manager',
+        app_id: mgr.app_id,
+        totp_enabled: false,
       },
     });
   }
@@ -255,7 +276,7 @@ export default async function handler(req, res) {
     if (password.length < 6) {
       return sendJson(res, 400, { success: false, message: 'Password must be at least 6 characters.' });
     }
-    if (db.accounts.some((a) => a.username === username)) {
+    if (db.accounts.some((a) => a.username === username) || (db.managers || []).some((m) => m.username === username)) {
       return sendJson(res, 409, { success: false, message: 'Username already exists.' });
     }
 
@@ -287,6 +308,19 @@ export default async function handler(req, res) {
   const session = sessionFromRequest(req);
   if (!session) {
     return sendJson(res, 401, { success: false, message: 'Unauthorized.' });
+  }
+  if (session.r === 'manager') {
+    const mgr = (db.managers || []).find((m) => m.username === session.u);
+    if (!mgr || mgr.enabled === false) {
+      return sendJson(res, 401, { success: false, message: 'Manager account unavailable.' });
+    }
+    if (req.method === 'GET' && route === 'me') {
+      return sendJson(res, 200, {
+        success: true,
+        user: { username: mgr.username, email: '', role: 'manager', app_id: mgr.app_id, totp_enabled: false },
+      });
+    }
+    return sendJson(res, 403, { success: false, message: 'Forbidden for manager accounts.' });
   }
   const acc = db.accounts.find((a) => a.username === session.u);
   if (!acc) {

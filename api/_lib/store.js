@@ -23,6 +23,7 @@ function createDefaultDb() {
     chats: [],
     chatmutes: [],
     tokens: [],
+    managers: [],
   };
 }
 

@@ -11,6 +11,7 @@
   let state = null;
   let secretsRevealed = false;
   let activeSdk = 'curl';
+  let currentRole = 'owner';
 
   const alertEl = document.getElementById('dash-alert');
   const appSelect = document.getElementById('app-select');
@@ -260,10 +261,50 @@
         <td><button class="btn btn-danger btn-sm" onclick="delItem('tokens','${esc(t.id)}')">Del</button></td>
       </tr>
     `).join('') || '<tr><td colspan="5">No tokens generated.</td></tr>';
+
+    const tblMgr = document.getElementById('tbl-managers');
+    if (tblMgr) {
+      tblMgr.innerHTML = (state.managers || []).map((m) => `
+        <tr>
+          <td>${esc(m.username)}</td>
+          <td class="mono">${esc(m.sellerkey)} <button class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText('${esc(m.sellerkey)}');showAlert('Seller key copied.')">Copy</button></td>
+          <td><span class="pill ${m.enabled ? 'pill-ok' : 'pill-err'}">${m.enabled ? 'Active' : 'Disabled'}</span></td>
+          <td class="actions-row">
+            <button class="btn btn-secondary btn-sm" onclick="mgrAction('${esc(m.username)}','toggle')">${m.enabled ? 'Disable' : 'Enable'}</button>
+            <button class="btn btn-secondary btn-sm" onclick="mgrAction('${esc(m.username)}','rotate_key')">Rotate Key</button>
+            <button class="btn btn-danger btn-sm" onclick="mgrAction('${esc(m.username)}','delete')">Del</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">No resellers/managers created yet.</td></tr>';
+    }
   }
 
   document.getElementById('lic-search')?.addEventListener('input', renderTables);
   document.getElementById('usr-search')?.addEventListener('input', renderTables);
+
+  window.mgrAction = async (username, action) => {
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/managers/action`, { method: 'POST', body: JSON.stringify({ username, action }) });
+      showAlert('Reseller updated.');
+      await loadOverview();
+    } catch (e) { showAlert(e.message, false); }
+  };
+
+  document.getElementById('form-add-manager')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/dashboard/apps/${activeAppId}/managers`, {
+        method: 'POST',
+        body: JSON.stringify({
+          username: document.getElementById('mgr-user').value,
+          password: document.getElementById('mgr-pass').value,
+        }),
+      });
+      e.target.reset();
+      showAlert('Reseller login & Seller Key created.');
+      await loadOverview();
+    } catch (err) { showAlert(err.message, false); }
+  });
 
   window.licAction = async (key, action) => {
     try {
@@ -584,10 +625,20 @@
     try {
       const me = await api('/api/auth/me');
       const un = me.user.username || 'admin';
+      currentRole = me.user.role || 'owner';
       document.getElementById('top-username').textContent = un;
       document.getElementById('side-username').textContent = un;
       document.getElementById('top-avatar').textContent = un[0].toUpperCase();
       document.getElementById('side-avatar').textContent = un[0].toUpperCase();
+      const roleBadge = document.getElementById('side-role-badge');
+      if (roleBadge) roleBadge.textContent = currentRole === 'manager' ? 'Reseller' : 'Owner';
+      if (currentRole === 'manager') {
+        document.getElementById('new-app-btn')?.setAttribute('hidden', '');
+        document.querySelectorAll('.owner-only, [data-sec="vars"], [data-sec="files"], [data-sec="webhooks"], [data-sec="blacklists"], [data-sec="sessions"], [data-sec="logs"], [data-sec="settings"], [data-sec="chats"], [data-sec="tokens"]').forEach((el) => {
+          el.style.display = 'none';
+        });
+        document.querySelector('[data-atab="account"]')?.setAttribute('hidden', '');
+      }
       document.getElementById('twofa-status').textContent = me.user.totp_enabled ? 'Status: 2FA Enabled' : 'Status: 2FA Disabled';
     } catch {}
   }

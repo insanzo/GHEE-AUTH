@@ -26,10 +26,19 @@ export default async function handler(req, res) {
   const db = await loadDb();
   await bootstrapOwnerIfEmpty(db);
 
-  const app = db.apps.find((a) => a.sellerkey === sellerkey);
+  let app = db.apps.find((a) => a.sellerkey === sellerkey);
+  let activeManager = null;
+  if (!app) {
+    activeManager = (db.managers || []).find((m) => m.sellerkey === sellerkey && m.enabled !== false);
+    if (activeManager) {
+      app = db.apps.find((a) => a.id === activeManager.app_id);
+    }
+  }
   if (!app) {
     return sendJson(res, 200, { success: false, message: 'Seller key not found.' });
   }
+  const canTouch = (rec) => !activeManager || (rec && rec.genby === activeManager.username);
+  const creatorTag = activeManager ? activeManager.username : 'SellerAPI';
 
   // ── LICENSES ───────────────────────────────────────────────────────────────
   if (type === 'add') {
@@ -56,7 +65,7 @@ export default async function handler(req, res) {
         used_by: '',
         used_on: null,
         banned: false,
-        genby: 'SellerAPI',
+        genby: creatorTag,
         gendate: nowSec(),
       });
       keys.push(keyStr);
@@ -71,23 +80,23 @@ export default async function handler(req, res) {
 
   if (type === 'del') {
     const key = String(params.key || '').trim();
-    const before = db.licenses.length;
-    db.licenses = db.licenses.filter((l) => !(l.app_id === app.id && l.key === key));
-    if (db.licenses.length === before) {
+    const lic = db.licenses.find((l) => l.app_id === app.id && l.key === key);
+    if (!lic || !canTouch(lic)) {
       return sendJson(res, 200, { success: false, message: 'License not found.' });
     }
+    db.licenses = db.licenses.filter((l) => l !== lic);
     await saveDb(db);
     return sendJson(res, 200, { success: true, message: 'License deleted.' });
   }
 
   if (type === 'delalllicenses') {
-    db.licenses = db.licenses.filter((l) => l.app_id !== app.id);
+    db.licenses = db.licenses.filter((l) => !(l.app_id === app.id && canTouch(l)));
     await saveDb(db);
     return sendJson(res, 200, { success: true, message: 'All licenses deleted.' });
   }
 
   if (type === 'delunused') {
-    db.licenses = db.licenses.filter((l) => !(l.app_id === app.id && !l.used));
+    db.licenses = db.licenses.filter((l) => !(l.app_id === app.id && !l.used && canTouch(l)));
     await saveDb(db);
     return sendJson(res, 200, { success: true, message: 'Unused licenses deleted.' });
   }
@@ -95,7 +104,7 @@ export default async function handler(req, res) {
   if (type === 'ban') {
     const key = String(params.key || '').trim();
     const lic = db.licenses.find((l) => l.app_id === app.id && l.key === key);
-    if (!lic) return sendJson(res, 200, { success: false, message: 'License not found.' });
+    if (!lic || !canTouch(lic)) return sendJson(res, 200, { success: false, message: 'License not found.' });
     lic.banned = true;
     await saveDb(db);
     return sendJson(res, 200, { success: true, message: 'License banned.' });
@@ -104,7 +113,7 @@ export default async function handler(req, res) {
   if (type === 'unban') {
     const key = String(params.key || '').trim();
     const lic = db.licenses.find((l) => l.app_id === app.id && l.key === key);
-    if (!lic) return sendJson(res, 200, { success: false, message: 'License not found.' });
+    if (!lic || !canTouch(lic)) return sendJson(res, 200, { success: false, message: 'License not found.' });
     lic.banned = false;
     await saveDb(db);
     return sendJson(res, 200, { success: true, message: 'License unbanned.' });
@@ -112,7 +121,7 @@ export default async function handler(req, res) {
 
   if (type === 'fetchallkeys') {
     const keys = db.licenses
-      .filter((l) => l.app_id === app.id)
+      .filter((l) => l.app_id === app.id && canTouch(l))
       .map((l) => ({
         key: l.key,
         note: l.note,
@@ -164,7 +173,8 @@ export default async function handler(req, res) {
       lastlogin: 0,
       banned: false,
       ban_reason: '',
-      subscriptions: [{ subscription: subName, key: 'SellerAPI', expiry: exp }],
+      subscriptions: [{ subscription: subName, key: creatorTag, expiry: exp }],
+      genby: creatorTag,
       uservars: {},
     });
     await saveDb(db);
@@ -173,9 +183,9 @@ export default async function handler(req, res) {
 
   if (type === 'deluser') {
     const username = String(params.user || '').trim();
-    const before = db.users.length;
-    db.users = db.users.filter((u) => !(u.app_id === app.id && u.username.toLowerCase() === username.toLowerCase()));
-    if (db.users.length === before) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === username.toLowerCase());
+    if (!user || !canTouch(user)) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    db.users = db.users.filter((u) => u !== user);
     await saveDb(db);
     return sendJson(res, 200, { success: true, message: 'User deleted.' });
   }
@@ -183,7 +193,7 @@ export default async function handler(req, res) {
   if (type === 'banuser' || type === 'unbanuser') {
     const username = String(params.user || '').trim();
     const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === username.toLowerCase());
-    if (!user) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    if (!user || !canTouch(user)) return sendJson(res, 200, { success: false, message: 'User not found.' });
     user.banned = type === 'banuser';
     user.ban_reason = type === 'banuser' ? String(params.reason || 'Banned by seller') : '';
     await saveDb(db);
@@ -193,7 +203,7 @@ export default async function handler(req, res) {
   if (type === 'resetuser' || type === 'resetkey' || type === 'resethwid') {
     const target = String(params.user || params.key || '').trim();
     const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === target.toLowerCase());
-    if (!user) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    if (!user || !canTouch(user)) return sendJson(res, 200, { success: false, message: 'User not found.' });
     if (!user.hwid) return sendJson(res, 200, { success: false, message: "User doesn't have a HWID associated with them." });
     user.hwid = '';
     await saveDb(db);
@@ -205,7 +215,7 @@ export default async function handler(req, res) {
     const subName = String(params.sub || 'default');
     const days = Number(params.expiry || 1);
     const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === username.toLowerCase());
-    if (!user) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    if (!user || !canTouch(user)) return sendJson(res, 200, { success: false, message: 'User not found.' });
     if (!Array.isArray(user.subscriptions)) user.subscriptions = [];
     const sub = user.subscriptions.find((s) => s.subscription === subName);
     const now = nowSec();
@@ -222,7 +232,7 @@ export default async function handler(req, res) {
   if (type === 'userdata') {
     const username = String(params.user || '').trim();
     const user = db.users.find((u) => u.app_id === app.id && u.username.toLowerCase() === username.toLowerCase());
-    if (!user) return sendJson(res, 200, { success: false, message: 'User not found.' });
+    if (!user || !canTouch(user)) return sendJson(res, 200, { success: false, message: 'User not found.' });
     return sendJson(res, 200, {
       success: true,
       username: user.username,
@@ -235,7 +245,7 @@ export default async function handler(req, res) {
 
   if (type === 'fetchallusers') {
     const users = db.users
-      .filter((u) => u.app_id === app.id)
+      .filter((u) => u.app_id === app.id && canTouch(u))
       .map((u) => ({
         username: u.username,
         hwid: u.hwid || null,
